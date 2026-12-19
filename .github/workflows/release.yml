@@ -78,6 +78,7 @@ jobs:
             org.opencontainers.image.description=Cyber Terrain Scout with Zeek: logs, scans and packet captures to correlated findings and the 3D Explorer
             org.opencontainers.image.vendor=Cyber Terrain Scout
             org.opencontainers.image.authors=bayanilla
+            org.opencontainers.image.licenses=PolyForm-Noncommercial-1.0.0
             org.opencontainers.image.url=https://github.com/bayanilla/CyberTerrainScout
             org.opencontainers.image.documentation=https://github.com/bayanilla/CyberTerrainScout#readme
       # Scan before anything is published. The package list is the same for both architectures, so

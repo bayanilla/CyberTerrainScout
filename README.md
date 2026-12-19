@@ -249,5 +249,10 @@ made with. Settings, runs and branding are kept.
 
 ## License
 
-MIT. See [LICENSE](LICENSE). The Múcaro browser tab icon keeps its original MIT attribution in
+[PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0). See [LICENSE](LICENSE).
+Anyone may use, change and share Cyber Terrain Scout for any noncommercial purpose, including personal use, research,
+education, and use by charities, schools, public-safety and government bodies. Commercial use, such as selling it or
+using it to make money, needs a separate license from the author.
+
+The Múcaro browser tab icon and the vendored three.js keep their original MIT licenses, listed in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
