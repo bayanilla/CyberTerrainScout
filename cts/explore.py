@@ -1073,7 +1073,7 @@ def write_html(fh, data: dict, ioc_drawer: list | None = None) -> None:
     brand = load_branding()
     logo = brand.logo_data_uri()
     brand_markup = ((f'<img class="brand-logo{brand.logo_class}" src="{logo}" alt="" aria-hidden="true">' if logo else "")
-                    + (f'{escape(brand.prefix)} ' if brand.prefix else "") + "<b>CYBER TERRAIN PRIORITIZATION</b>")
+                    + (f'{escape(brand.prefix)} ' if brand.prefix else "") + "<b>CYBER TERRAIN SCOUT</b>")
     report = data.get("report") or {}
     name = report.get("name") or ""
     report_markup = (f'<span id="report-name" title="{escape(report.get("description") or name)}">{escape(name)}</span>'

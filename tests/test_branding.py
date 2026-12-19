@@ -81,7 +81,7 @@ class BrandingTests(unittest.TestCase):
         page = explore.html({"nodes": [], "edges": [], "focus": {}, "ioc_matches": []})
         self.assertIn('<meta name="application-name" content="Ford Cyber Terrain Scout">', page)
         self.assertIn('<img class="brand-logo" src="data:image/png;base64,', page)
-        self.assertIn("Ford <b>CYBER TERRAIN PRIORITIZATION</b>", page)
+        self.assertIn("Ford <b>CYBER TERRAIN SCOUT</b>", page)
         self.assertNotIn("<!--BRAND-->", page)
 
     def test_prefix_is_escaped_everywhere(self):
