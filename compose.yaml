@@ -1,0 +1,44 @@
+# Cyber Terrain Scout + Zeek.  Copy .env.example to .env to change folders, port or memory.
+#
+#   docker compose up -d                 # build (first time) and start the upload page
+#   open http://127.0.0.1:8765/          # Windows: start http://127.0.0.1:8765/
+#   docker compose run --rm cts analyze /data/case1 -o /runs/case1
+#   docker compose down
+name: cyberterrainscout
+
+services:
+  cts:
+    image: ${CTS_IMAGE:-cts:latest}
+    build:
+      context: .
+    pull_policy: never              # local build or `docker load`; never fetched from a registry
+    restart: unless-stopped
+    ports:
+      # Loopback only: the upload page can read every folder mounted below and has no login.
+      # Do not change this to 0.0.0.0; for a shared server see "Upload page security" in ARCHITECTURE.md.
+      - "127.0.0.1:${CTS_PORT:-8765}:8080"   # this computer : inside the container (keep 8080)
+    environment:
+      CTS_PUBLIC_PORT: "${CTS_PORT:-8765}"
+      CTS_OFFLINE: "${CTS_OFFLINE:-0}"
+      CTS_DUCKDB_MEMORY: "${CTS_DUCKDB_MEMORY:-}"
+      CTS_PARSE_WORKERS: "${CTS_PARSE_WORKERS:-}"
+      CTS_EXPLORER_LIST_CAP: "${CTS_EXPLORER_LIST_CAP:-}"
+      CTS_NORMALIZED_COPIES: "${CTS_NORMALIZED_COPIES:-1}"
+      # Folders the Browse button may show: the shared computer folder first, then /data.
+      CTS_DATA_ROOT: "${CTS_BROWSE_AT:-${CTS_BROWSE:-${HOME:-/host}}}:/data"
+      # The same folder as the computer names it, so pasted paths (C:\Users\you\...) also work.
+      CTS_HOST_ROOT: "${CTS_BROWSE:-${HOME:-${USERPROFILE:-}}}"
+    volumes:
+      - "${CTS_DATA:-./data}:/data:ro"     # logs, scans and PCAPs, read-only
+      # Your home folder (or CTS_BROWSE), read-only. macOS/Linux: at the same path, so Browse
+      # shows /Users/you or /home/you. Windows (no HOME, uses USERPROFILE): at /host.
+      - "${CTS_BROWSE:-${HOME:-${USERPROFILE:-./data}}}:${CTS_BROWSE_AT:-${CTS_BROWSE:-${HOME:-/host}}}:ro"
+      - "${CTS_RUNS:-./cts-out}:/runs" # results and temporary files: needs free space
+    mem_limit: ${CTS_MEMORY:-0}             # 0 = no limit beyond Docker's own
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]               # entry point only: fix /runs owner, then drop root
