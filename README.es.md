@@ -16,6 +16,18 @@ Los datos del ejemplo son sintéticos. Puedes ver las capturas o descargar el re
 - [Informe técnico de muestra](example_output/technical_report.md) (inglés): observaciones y brechas de cobertura.
 - [Captura del Explorador](screenshots/explorer_current_overview.jpg) y [Explorador de muestra](example_output/explorer.html): equipos, cronología y evidencia.
 
+[![Vista general del Explorador con la red de muestra en 3D](screenshots/explorer_current_overview.jpg)](screenshots/explorer_current_overview.jpg)
+
+**Explorador:** revisa los equipos y sus conexiones.
+
+[![Resumen ejecutivo con prioridades y acciones recomendadas](screenshots/executive_dark.png)](screenshots/executive_dark.png)
+
+**Resumen ejecutivo:** identifica qué conviene revisar primero.
+
+[![Informe técnico con hallazgos, evidencia y calidad de los datos](screenshots/technical_dark.png)](screenshots/technical_dark.png)
+
+**Informe técnico:** consulta la evidencia y las brechas de cobertura.
+
 ## Haz una evaluación local
 
 1. [Instala desde el código fuente](docs/es/INICIO.md#instalación-desde-el-código-fuente) y prueba primero con datos sintéticos.
