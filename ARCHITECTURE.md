@@ -4,6 +4,8 @@ This document explains the implementation responsibilities and tradeoffs of a lo
 telemetry-and-scan correlation proof of concept. It does not claim to meet a production-service
 standard.
 
+For a first evaluation, see [Getting started](docs/GETTING_STARTED.md) or [Instalación y primera prueba](docs/es/INICIO.md). This reference is for operators and technical reviewers. The local upload page is not a production multi-user service.
+
 ## Diagrams
 
 Two draw.io diagrams in `docs/diagrams/`, each with a PNG of the same drawing in `screenshots/`. Open the `.drawio` file in draw.io
@@ -167,7 +169,7 @@ Mac, the native Python install is faster.
 
 ### Air-gapped networks and enclaves
 
-**From a release (nothing to build).** Each GitHub release has the published image saved as a file
+**From a release, when one is published (nothing to build).** No packaged GitHub Release is currently published. The release workflow is designed to save the image as a file
 per architecture, with an SPDX SBOM (package list) per architecture, `compose.yaml`, `env.example`,
 `LOAD.txt` and `SHA256SUMS`. Download the image file for the target (`amd64` for Intel/AMD, `arm64`
 for Apple silicon and ARM servers) and the small files, carry them across, then:
@@ -179,7 +181,7 @@ cp env.example .env           # set CTS_DATA, CTS_RUNS, and CTS_OFFLINE=1
 docker compose up -d          # the image is already loaded, so nothing is pulled
 ```
 
-These files are pulled back from ghcr.io after publishing, so they are exactly the image others
+The release workflow pulls these files back from ghcr.io after publishing, so they are exactly the image others
 download. The release workflow is `.github/workflows/release.yml`; see
 [Releasing](DEVELOPMENT.md#releasing-a-ready-made-image).
 

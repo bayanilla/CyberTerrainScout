@@ -1,5 +1,7 @@
 # Development and verification
 
+This page is for maintainers and contributors. For a local evaluation, start with [Getting started](docs/GETTING_STARTED.md) or [Instalación y primera prueba](docs/es/INICIO.md).
+
 Run from this directory with Python 3.10+ and DuckDB installed:
 
 ```sh
