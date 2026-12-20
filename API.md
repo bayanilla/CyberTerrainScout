@@ -1,5 +1,7 @@
 # Local API
 
+This developer reference documents internal upload-page routes. For normal use, see [Getting started](docs/GETTING_STARTED.md).
+
 The upload page is served by a small HTTP server (`python3 -m cts serve`). Its routes are for
 the page itself and for local experiments; there is no stable public API and no authentication
 beyond the checks below. Do not expose it as a remote or multi-user service.

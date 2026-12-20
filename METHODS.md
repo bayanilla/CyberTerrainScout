@@ -3,6 +3,8 @@
 This reference explains the evidence behind a Cyber Terrain Scout report. It is intended for analysts who
 need to judge a result's scope and limitations before acting on it.
 
+New to the reports? Start with [Reading results](docs/READING_RESULTS.md) or [Cómo interpretar los resultados](docs/es/RESULTADOS.md), then use this reference to check a specific source, scoring rule, or limit.
+
 ## Evidence categories
 
 | Category | Cyber Terrain Scout records | It does not establish |
