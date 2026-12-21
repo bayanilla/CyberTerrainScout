@@ -16,6 +16,14 @@ The example uses synthetic data. Start with the screenshots or download the repo
 - [Technical report](example_output/technical_report.md): supporting observations and coverage gaps.
 - [Explorer screenshot](screenshots/explorer_current_overview.jpg) and [sample Explorer HTML](example_output/explorer.html): inspect hosts, timelines, and evidence. See the [Explorer guide](docs/EXPLORER.md) for what standalone and app-backed views can show.
 
+[![Explorer overview showing the sample network in 3D](screenshots/explorer_current_overview.jpg)](screenshots/explorer_current_overview.jpg)
+
+**Explorer:** review hosts and their connections.
+
+[![Executive summary with priorities and recommended actions](screenshots/executive_dark.png)](screenshots/executive_dark.png)
+
+**Executive summary:** see what to review first.
+
 ## Run a local evaluation
 
 1. [Install from source](docs/GETTING_STARTED.md#start-from-source), then try the bundled synthetic sample.
