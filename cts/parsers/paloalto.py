@@ -143,7 +143,7 @@ def nat_seen(flow: Flow, pairs):
 
 
 def _line_ips(text: str) -> list[str]:
-    """Every IPv4 / IPv6 address written in a line, in order, once each (the IOC sweep's patterns)."""
+    """Every IPv4 / IPv6 address written in a line, in order, once each (the indicator sweep's patterns)."""
     from ..ioc_archive import _IPV4, _IPV6, _ipv4, _ipv6
     raw = text.encode("utf-8", "replace")
     found = [a for a in map(_ipv4, _IPV4.findall(raw)) if a] if b"." in raw else []

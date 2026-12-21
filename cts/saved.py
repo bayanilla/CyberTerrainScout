@@ -104,7 +104,7 @@ def explorer_blob(text: str, generated: str) -> dict:
 def explorer_data(text: str, res: dict) -> dict:
     """The Explorer data embedded in a saved explorer.html, checked against its results.json."""
     data = explorer_blob(text, res["generated"])
-    # The Explorer shows the IOC matches and article briefs saved with the results (as after
+    # The Explorer shows the indicator matches and article briefs saved with the results (as after
     # generating briefs), so the two files can't disagree.
     data["ioc_matches"] = res.get("ioc_matches", [])
     data["article_briefs"] = res.get("article_briefs", {})

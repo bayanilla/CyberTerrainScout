@@ -47,7 +47,7 @@ def _make_case(data: str) -> str:
     cases.finish_analysis(data, cid, [RUN, RUN + "-2"])          # a second run that is gone: skipped
     cases.set_phase(data, cid, "remediation")
     cases.set_times(data, cid, {"first_activity": "2026-10-16T03:12", "detected": "2026-10-16T09:40"}, by="R. Diaz")
-    cases.pin(data, cid, "10.0.0.5", "P1 with IOC")
+    cases.pin(data, cid, "10.0.0.5", "P1 with indicator")
     cases.pin(data, cid, "Beacon to 203.0.113.45", kind="event", when="2026-10-16T05:00:00", source=RUN)
     cases.update(data, cid, lambda c: c.update(tasks=[{"text": "Reimage ws-05", "owner": "IT", "due": "2026-10-20",
                                                        "status": "done"}]))

@@ -3,7 +3,7 @@
 Everything here is assembled from results.json by fixed rules and templates, so it works with
 no provider, no API key and no network, and gives the same answer every time. It reads the
 full results (not the trimmed context a model gets), so it can explain any host, CVE, plugin
-or IOC in the run.
+or indicator in the run.
 
 Every string that came from scanner output or logs (hostnames, plugin names, signatures) is
 treated as data: it is flattened to one line and table-escaped before it goes into Markdown,
@@ -260,7 +260,7 @@ def _explain_host(ix: _Index, ip: str) -> list[str]:
 
     hi = ix.host_iocs(ip)
     if hi:
-        lines += ["", "**IOC matches:**"]
+        lines += ["", "**Indicator matches:**"]
         for m in hi[:5]:
             lines.append(f"- {_t(m.get('type'), 20)} `{_t(m.get('value'), 80)}` "
                          f"({_t(m.get('disposition') or 'no disposition', 30)}; source {_t(_join(m.get('sources', []), 3), 80)})")
@@ -377,27 +377,27 @@ def _explain_external(ix: _Index, ip: str) -> list[str]:
 
 
 def _explain_ioc(ix: _Index, m: dict) -> list[str]:
-    lines = [f"## IOC {_t(m.get('type'), 20)} `{_t(m.get('value'), 80)}`",
+    lines = [f"## Indicator {_t(m.get('type'), 20)} `{_t(m.get('value'), 80)}`",
              f"Matched on {_join([ix.label(h) for h in m.get('hosts', [])], 6) or 'no internal host'}; "
              f"disposition {_t(m.get('disposition') or 'none', 30)}; source {_t(_join(m.get('sources', []), 3), 80)}; "
              f"indicator first/last seen in the feed {_t(m.get('first_seen') or '?', 30)} / {_t(m.get('last_seen') or '?', 30)}."]
     obs = m.get("observed") or {}
     if obs:
         lines.append("Seen in: " + ", ".join(f"{_t(k, 30)} ({v})" for k, v in obs.items()) + ".")
-    lines.append("An IOC match is a lead, not proof: confirm the host actually resolved or contacted it and what followed.")
+    lines.append("An indicator match is a lead, not proof: confirm the host actually resolved or contacted it and what followed.")
     return lines
 
 
 def _scoring() -> list[str]:
     return ["## How scores and priorities work",
-            "- **Score** = CVSS × 10 × Exploit × Exposure × Blast radius (× 1.25 with exploitation indicators), capped at 100.",
+            "- **Score** = CVSS × 10 × Exploit × Exposure × Blast radius (× 1.25 with behavior leads), capped at 100.",
             "- **Exploit** rises when a public exploit or framework module exists.",
             "- **Exposure** comes from sessions seen to the vulnerable port: from the internet, internal only, blocked, "
             "attempts only, not observed, or no telemetry at all (unknown, which is not treated as safe). "
             "Host-level findings use the host's overall activity.",
             "- **Blast radius** walks completed internal sessions out from the host; reachable hosts with High/Critical "
             "findings are vulnerable pivots.",
-            "- **Indicators** are leads (an unblocked IPS/IDS alert, a callback to the address that reached the service, "
+            "- **Behavior leads** are graded lead (an unblocked IPS/IDS alert, a callback to the address that reached the service, "
             "new lateral connections or large uploads after that contact) or corroborated (an alert plus that behaviour).",
             "- **Priority:** P1 act now, P2 this cycle, P3 scheduled, P4 routine."]
 
@@ -411,9 +411,9 @@ def _help(ix: _Index) -> list[str]:
         if top.get("cves"):
             examples.append(f"\"Which hosts have {top['cves'][0]}?\"")
     examples += ["\"Show outbound callbacks\"", "\"What is exposed to the internet?\"", "\"Any lateral movement?\"",
-                 "\"Which IOCs matched?\"", "\"What could this analysis be missing?\"", "\"How is the score calculated?\""]
+                 "\"Which indicators matched?\"", "\"What could this analysis be missing?\"", "\"How is the score calculated?\""]
     return ["## What I can explain",
-            "I answer from this run's results only: hosts (by IP or name), CVEs, plugin IDs, outside addresses, IOC values, "
+            "I answer from this run's results only: hosts (by IP or name), CVEs, plugin IDs, outside addresses, indicator values, "
             "priorities, internet exposure, outbound callbacks, attack paths, coverage gaps and scoring. "
             "I don't use an AI model, so I can't reason beyond the data or answer general questions.",
             "", "Try: " + ", ".join(examples) + "."]
@@ -426,7 +426,7 @@ def _take(ix: _Index) -> list[str]:
         leads = len(ix.tel_leads) + sum(len(v) for v in ix.net_leads.values())
         return [f"No vulnerability data is available, so vulnerability status is unknown. {s.get('flows', 0)} sessions and "
                 f"{_plural(s.get('threat_alerts', 0), 'IPS/IDS alert')} were parsed between {s.get('window_start') or '?'} and "
-                f"{s.get('window_end') or '?'}. {_plural(leads, 'network lead')} and {_plural(len(ix.iocs), 'IOC match', 'IOC matches')} "
+                f"{s.get('window_end') or '?'}. {_plural(leads, 'network lead')} and {_plural(len(ix.iocs), 'indicator match', 'indicator matches')} "
                 "need review; none of them is proof of compromise on its own."]
     pc = s.get("priority_counts", {})
     corr, inv, spread = s.get("hosts_corroborated", []), s.get("hosts_to_investigate", []), s.get("hosts_possible_spread", [])
@@ -576,10 +576,10 @@ def _outbound(ix: _Index) -> list[str]:
 
 
 def _ioc_section(ix: _Index) -> list[str]:
-    lines = ["## IOC matches"]
+    lines = ["## Indicator matches"]
     if not ix.iocs:
-        lines.append("No IOC CSV indicators matched this run." if "ioc_matches" in ix.res
-                     else "No IOC CSV was supplied with this run.")
+        lines.append("No indicators from the list matched this run." if "ioc_matches" in ix.res
+                     else "No indicator list was supplied with this run.")
         return lines
     lines += ["| Indicator | Type | Hosts | Disposition | Source |", "|---|---|---|---|---|"]
     for m in ix.iocs[:15]:

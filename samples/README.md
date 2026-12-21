@@ -3,8 +3,8 @@
 Choose one of the folders directly under `samples/`:
 
 - `scan_and_telemetry/` contains the 250-host network telemetry, Nessus and CSV scan findings,
-  five fabricated IOC storylines, and an IOC CSV that links exact matches to source articles.
-- `telemetry_only/` contains the same network records without scan or IOC files: a generic flow CSV,
+  five fabricated indicator storylines, and an indicator list that links exact matches to source articles.
+- `telemetry_only/` contains the same network records without scan or indicator files: a generic flow CSV,
   Palo Alto firewall traffic and IPS alerts, NetFlow, Zeek connection, DNS, and Modbus logs, and a
   Zeek notice. Vulnerability status is therefore unknown, while connections and alerts remain visible.
 - `hosts_onprem_and_aws/` is a separate, larger example: 4,324 hosts at a fictional company whose
@@ -70,7 +70,7 @@ external contact is a **C2-like investigation lead**, not proof that either host
 There is no suspicious PLC-control action or observed physical process change in the sample.
 Both sample folders contain this network telemetry; only `scan_and_telemetry/` contains the scan.
 
-| Demo host | Exact IOC matches | Source article |
+| Demo host | Exact indicator matches | Source article |
 | --- | ---: | --- |
 | web02 (10.10.1.11) | 7 | Sansec StyleSmuggler |
 | mon01 (10.10.2.42) | 7 | Unit 42 Linux campaign |
@@ -91,7 +91,7 @@ python3 -m cts analyze samples/scan_and_telemetry \
 python3 -m cts analyze samples/telemetry_only -o telemetry_output
 ```
 
-The scan-backed result has 250 scanned hosts and 28 exact IOC matches across five source articles.
+The scan-backed result has 250 scanned hosts and 28 exact indicator matches across five source articles.
 The telemetry-only result keeps the same observed connections and alerts, but has no vulnerability
 findings or scores. The web server is a clearly labeled synthetic corroborated-exploitation scenario.
 Source links and short overviews
@@ -102,7 +102,7 @@ open the saved article overview.
 
 The bundled `scan_and_telemetry/article_previews.json` provides short source overviews for repeatable offline command-line
 runs. The upload page fetches available overviews when it analyzes the folder; if a source cannot be
-read, its full article link still appears. Exported IOC associations should be reviewed against each
+read, its full article link still appears. Exported indicator associations should be reviewed against each
 source article before using them to make a security claim.
 
 ## The 4,324-host sample (on-prem and AWS)
@@ -197,8 +197,8 @@ python3 -m cts analyze samples/gootloader_seo_poisoning \
   --article-preview-cache samples/gootloader_seo_poisoning/article_previews.json -o gootloader_output
 ```
 
-The run reports 115 scanned hosts, 23 IDS/IPS alerts and 25 IOC matches (ten domains, three addresses
-and the twelve hashes of the four beacons). In the Explorer, `hr-ws-07` carries the IOC matches and its
+The run reports 115 scanned hosts, 23 IDS/IPS alerts and 25 indicator matches (ten domains, three addresses
+and the twelve hashes of the four beacons). In the Explorer, `hr-ws-07` carries the indicator matches and its
 beacon; the domain controllers, `fs01`, `sql01` and `backup01` are leads because alerts fired on SMB
 services the scan flags. The Timeline shows nine hours of Gootloader polling, the burst of alerts at the
 payload and the steady beacon traffic after it.
@@ -249,8 +249,8 @@ comparisons**. Run it again and it says the reports are already there; `--again`
 | Corvane Dresden service center (Corvane) | `corvane/dresden/` | The group password was changed here: only failed VPN logins, on both days. The ARTEX scanner probes the VPN gateway on 27 Oct at 13:36. |
 
 Each site folder has Zeek `conn.log`, `dns.log` and `ssl.log` (Denver also `files.log`, the Ridgeline
-offices `notice.log`), Palo Alto traffic and threat rows, a Nessus scan, an IOC CSV and its article
-previews; the Ridgeline offices also have Suricata alerts. The IOC CSV holds all three reports'
+offices `notice.log`), Palo Alto traffic and threat rows, a Nessus scan, an indicator list and its article
+previews; the Ridgeline offices also have Suricata alerts. The indicator list holds all three reports'
 indicators, as a service provider's one feed for every client would, except in Dresden, whose list is
 from before Unit 42's Cairn report and so lacks the two Cairn addresses.
 
@@ -265,7 +265,7 @@ accounts and a persistent API token, and whose task for a semiconductor equipmen
 VPN gateway addresses, group names and shared group passwords for several sites. The report publishes
 two addresses and no other indicators: the Cairn server `154.44.31.4` and the staging and attack-egress
 node `82.29.129.54`. Here every attack session comes from `82.29.129.54`; `154.44.31.4` is only in the
-IOC list. Which site saw what, the times, the volumes and the bursts of machine-paced requests are
+indicator list. Which site saw what, the times, the volumes and the bursts of machine-paced requests are
 invented. Internal addresses overlap on purpose: both head offices put their servers in
 `10.20.0.0/24`, and Compare never matches internal addresses.
 
@@ -286,12 +286,12 @@ it gives them: `31.40.205.155` (an HTTP Basic realm named ARTEX and a Sub2API LL
 primary source, `103.100.158.103` starts 18 minutes after it and scans and probes OAuth,
 `152.233.51.12` writes to APIs, and `173.254.220.78`, on the same Sub2API gateway, harvests
 configuration and makes the denied requests. Its two domains, `lanmao666.com` and `lanmao666.xyz`, are
-only in the IOC list. Unit 42 says not all ARTEX activity is malicious, so the list gives all six as
+only in the indicator list. Unit 42 says not all ARTEX activity is malicious, so the list gives all six as
 Suspicious rather than Actionable. Which sites it reaches, the times and the volumes are invented.
 Corvane HQ is given a sign-in service, a supplier portal and a development API, and Ridgeline's offices
 FortiGates for staff remote access, in the office DMZ behind the Palo Alto.
 
-**What the comparison shows.** 7 reports from 2 networks; 11 of 30 IOCs and 11 of 29 vulnerabilities
+**What the comparison shows.** 7 reports from 2 networks; 11 of 30 indicators and 11 of 29 vulnerabilities
 are in more than one report.
 
 - `103.100.158.103`, the ARTEX scanner, at all six sites of both companies; `31.40.205.155` and
@@ -322,7 +322,7 @@ Each report also opens on its own: Corvane HQ's leads are `www01` and `partners0
 Two folders, one per tool, each with its own README that cites the sources and lists what an analyst
 should find. Both are generated (`cts/sample_artex.py`, `cts/sample_cyberstrike.py`) and
 contain only text logs: no payloads, binaries or captures. Published operator addresses appear in the
-traffic so the bundled IOC lists match; everything else is fictional.
+traffic so the bundled indicator lists match; everything else is fictional.
 
 | Folder | Company | What happens | Likely exploitation |
 | --- | --- | --- | --- |

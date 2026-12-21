@@ -71,7 +71,7 @@ Settings for ruff, mypy and coverage are in `pyproject.toml`.
   with the short fuzz run and the accuracy kit; the 3.13 run also reports coverage.
 - **Performance check**: `scripts/perf/perf_check.py` against `scripts/perf/baseline.json`.
 - **Explorer pages**: `scripts/smoke/explorer_smoke.py --samples WORK` analyzes the bundled samples, an
-  edge case (IOCs with no article link) and the two-company comparison, opens each `explorer.html` in
+  edge case (indicators with no article link) and the two-company comparison, opens each `explorer.html` in
   headless Chromium and walks 3D, a focused host, Flat, Attack paths and Timeline. It fails on any page
   error, when 3D draws fewer hosts than the data holds, or when the Timeline draws fewer flows than it
   has. Screenshots of every view are kept with the run. Locally: `pip install playwright` and
@@ -114,7 +114,7 @@ failing step's log is one click away under **Details**.
 | `test_saved.py`, `test_report_name.py` | Reopening a saved report; report names, networks and timestamped run folders |
 | `test_compare.py` | Compare reports: counts per report and network, the re-hunt over saved data, the all-networks Explorer (islands, shared items per host, fair trimming), command line and page, the two-company sample |
 | `test_sites.py` | A folder with a `sites.csv`: reading and checking the list, files shared by every site, a report per site and their comparison from the command line and the upload page |
-| `test_web_errors.py`, `test_upload_options.py` | Which analysis errors the upload page shows, and which go to the server console; the shared Options (IOC CSV with a folder run) and the folded upload form |
+| `test_web_errors.py`, `test_upload_options.py` | Which analysis errors the upload page shows, and which go to the server console; the shared Options (indicator list with a folder run) and the folded upload form |
 | `test_release.py` | The ready-made image's `compose.release.yaml` matches `compose.yaml` apart from the image and project name; default port 8765 on the host; `.env.example` does not pin an image |
 
 ## Samples

@@ -3,7 +3,7 @@
 For every vulnerability we ask three questions of the telemetry:
   1. Exposure:    is the vulnerable service actually reachable, and from where?
   2. Blast radius: if this host is compromised, what can it reach next?
-  3. Indicators:  does the traffic already look like exploitation?
+  3. Behavior leads: does the traffic already look like exploitation?
 and fold the answers into an explainable 0-100 risk score.
 """
 from __future__ import annotations
@@ -54,10 +54,10 @@ class Config:
     # ot_events.jsonl). They are about as large as the input itself; turning them off saves that
     # much disk on large runs. The small normalized files (findings, alerts, probed) are always written.
     normalized_copies: bool = True
-    # With an IOC list, also look for its IP addresses anywhere in every input file, whatever its
+    # With an indicator list, also look for its IP addresses anywhere in every input file, whatever its
     # format and whether a reader understood it or not (ioc_archive.sweep_files, anyfile.py).
     ioc_text_sweep: bool = True
-    # Files chosen as IOC lists (--ioc-csv, the IOC list under Options): read as one even when they
+    # Files chosen as indicator lists (--ioc-csv, the indicator list under Options): read as one even when they
     # are a plain list whose name doesn't say "ioc" (ioc_archive.is_archive).
     ioc_lists: list[str] = field(default_factory=list)
 
@@ -393,7 +393,7 @@ class Correlator:
         self._blast_cache[host] = b
         return b
 
-    # -- exploitation indicators -----------------------------------------
+    # -- behavior leads -------------------------------------------------
     # Every network pattern on its own is a "lead": worth investigating, not proof.
     # A finding is "corroborated" only when an IPS/IDS alert and post-contact host
     # behaviour agree. Even then only host forensics can confirm a compromise.

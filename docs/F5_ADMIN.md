@@ -32,7 +32,7 @@ Same rows in `f5_admin.parquet` (typed) and `f5_admin.csv`. Query with DuckDB, f
 | flagged | true when one of the rules below matched |
 | flag_reasons | rule ids, `; `-separated, most severe first |
 | severity | of the most severe rule: high, medium, low |
-| nearest_alert | the IDS/IPS alert or IOC match tied to this row (or the flagged sign-in a change belongs to) |
+| nearest_alert | the IDS/IPS alert or indicator match tied to this row (or the flagged sign-in a change belongs to) |
 | nearest_alert_minutes | minutes from this row to that alert (negative: the alert came first) |
 | source | input file the line came from |
 | raw | the original log line |
@@ -41,7 +41,7 @@ Rules (each is a lead to check, not proof):
 
 | rule | severity | when |
 |---|---|---|
-| login_from_alerted_address | high | sign-in (or failed sign-in) from an address that has an IDS/IPS alert within 24 hours, or an IOC match |
+| login_from_alerted_address | high | sign-in (or failed sign-in) from an address that has an IDS/IPS alert within 24 hours, or an indicator match |
 | outside_login | high | successful sign-in from an address outside the run's internal networks |
 | guessed_then_in | high | successful sign-in after 5+ failures from the same address in the hour before |
 | change_after_flagged_login | high | change or command by the same user on the same BIG-IP within 8 hours after a flagged sign-in, before that user signed out |

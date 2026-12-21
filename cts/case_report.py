@@ -43,7 +43,7 @@ def _results(data_dir: str, run_id: str) -> dict:
 
 
 def indicators(data_dir: str, case: dict) -> list[dict]:
-    """The IOC matches of every analysis of the case, one per type and value: {type, value, hosts,
+    """The indicator matches of every analysis of the case, one per type and value: {type, value, hosts,
     runs}; the first analysis that matched it is ``runs[0]``."""
     seen: dict[tuple[str, str], dict] = {}
     for run_id in case.get("analyses") or []:
@@ -159,7 +159,7 @@ def build_markdown(data_dir: str, case: dict) -> str:
     top = _latest_leads(data_dir, case)
     if top:
         out += ["### Top leads from the latest analysis", ""]
-        out += _table(["Host", "Name", "Priority", "Score", "IOC matches", "Internet-facing"],
+        out += _table(["Host", "Name", "Priority", "Score", "Behavior leads", "Internet-facing"],
                       [[h["host"], h.get("hostname"), h.get("priority"), h.get("max_score"),
                         h.get("indicators") or 0, "yes" if h.get("internet_exposed") else "no"] for h in top])
     if not hosts and not top:
@@ -181,7 +181,7 @@ def build_markdown(data_dir: str, case: dict) -> str:
     iocs = indicators(data_dir, case)
     out += ["## 4. Indicators", ""]
     if iocs:
-        out += ["Matches to the imported IOC lists are leads for review, not proof of malicious activity.", ""]
+        out += ["Matches to the imported indicator lists are leads for review, not proof of malicious activity.", ""]
         out += _table(["Indicator", "Type", "Related hosts", "First seen in"],
                       [[i["value"], i["type"], ", ".join(i["hosts"][:8]) + (" …" if len(i["hosts"]) > 8 else ""),
                         i["runs"][0]] for i in iocs])

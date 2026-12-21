@@ -80,7 +80,7 @@ def _watchlist_card(app, back: str) -> str:
     listing = (f'<table class="leads"><tbody>{items}</tbody></table>' if rows
                else '<p class="hint">Nothing watched yet.</p>')
     return ('<section class="card" id="watchlist"><h2>Watchlist</h2>'
-            '<p class="hint">Every new case analysis also looks for these, as an extra IOC list. '
+            '<p class="hint">Every new case analysis also looks for these, as an extra indicator list. '
             'Earlier analyses are not changed.</p>'
             f'<form class="watchform" method="post" action="/observables/watch"><input type="hidden" name="csrf" value="{app.csrf}">'
             f'<input type="hidden" name="back" value="{html.escape(back)}">'
@@ -132,7 +132,7 @@ def view(req, error: str = ""):
         table = '<p class="empty">No observables match. <a href="/observables">Show all</a></p>'
     else:
         table = ('<div class="empty"><p><b>No observables yet.</b></p><p class="hint">They come from the indicator '
-                 'matches, hosts with indicators and P1 or P2 CVEs of each case&rsquo;s analyses, and from its pins.</p></div>')
+                 'matches, hosts with behavior leads and P1 or P2 CVEs of each case&rsquo;s analyses, and from its pins.</p></div>')
     body = (f'<style>{CSS}{PAGE_CSS}</style>{nav("observables")}'
             '<div class="vs-head"><div><h1>Observables</h1><p class="hint">Indicators, hosts and CVEs across all '
             'investigations. Values seen in 2 or more cases are marked recurring.</p></div></div>'

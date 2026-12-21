@@ -1,4 +1,4 @@
-"""IOC addresses in any file: Unicode text, compressed files, archives, Office and OpenDocument
+"""Indicator addresses in any file: Unicode text, compressed files, archives, Office and OpenDocument
 files, Parquet and the text written in binary files (anyfile.py, ioc_archive.sweep_files)."""
 import bz2
 import codecs

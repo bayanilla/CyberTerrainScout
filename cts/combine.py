@@ -3,7 +3,7 @@
 Every compared report that has an Explorer page becomes an island on one map: its subnets, hosts
 and the traffic between them, as its own Explorer drew them. Outside addresses are the same in
 every network, so they are merged onto the one arc overhead, with beams down to every network they
-reached. Hosts with an IOC match or a vulnerability are highlighted, and hosts with an IOC or
+reached. Hosts with an indicator match or a vulnerability are highlighted, and hosts with an indicator or
 vulnerability that the comparison found in more than one report are highlighted more strongly;
 the page lists those items, and picking one lights up every host that has it, in every network.
 
@@ -11,7 +11,7 @@ Internal addresses repeat between networks, so each report's hosts, subnets and 
 apart: their ids get "@<island>" (the page shows the address without it). The data is each
 report's own saved Explorer data (the JSON inside its explorer.html), so nothing is reanalyzed. To
 keep one page for many networks quick it is trimmed: the hosts with shared items first, then the
-other IOC and vulnerability hosts, then the rest, taken in turn from each report and each in its
+other indicator and vulnerability hosts, then the rest, taken in turn from each report and each in its
 report's own risk order, up to ``MAX_NODES``; and the longest lists in a host's card are cut short
 (``KEEP``). Each card links to the report's own Explorer for everything.
 """
@@ -48,7 +48,7 @@ def explorer_href(href: str) -> str:
 
 
 def shared_items(result: dict) -> tuple[list[dict], dict[int, dict[str, list[int]]]]:
-    """The IOCs and vulnerabilities seen in more than one report, and for each report (by its
+    """The indicators and vulnerabilities seen in more than one report, and for each report (by its
     index in the comparison) which of them each of its hosts has."""
     items: list[dict] = []
     by_host: dict[int, dict[str, list[int]]] = defaultdict(lambda: defaultdict(list))
@@ -154,7 +154,7 @@ def _island(data: dict, k: int, shared: dict, iocs: dict) -> dict:
 
 
 def build(result: dict, log=None) -> tuple[dict | None, list[dict], list[str]]:
-    """The all-networks Explorer data for a comparison, the IOC list for its details drawer, and
+    """The all-networks Explorer data for a comparison, the indicator list for its details drawer, and
     notes on reports that couldn't be drawn. The data is None when no report has an Explorer page."""
     log = log or (lambda _msg: None)
     items, shared_by = shared_items(result)
@@ -251,7 +251,7 @@ def build(result: dict, log=None) -> tuple[dict | None, list[dict], list[str]]:
         for j in node.get("sh", ()):
             items[j]["drawn"] += 1
 
-    # IOCs: the comparison's (the analyses' own matches and the re-hunt's), on the drawn hosts
+    # Indicators: the comparison's (the analyses' own matches and the re-hunt's), on the drawn hosts
     matches, drawer = [], []
     ioc_counts: dict[str, int] = defaultdict(int)
     reports = result["reports"]

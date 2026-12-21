@@ -177,7 +177,7 @@ def _telemetry_report(res: dict, technical: bool) -> str:
     else:
         lines.append("No return connections of this kind were observed.")
     lines += ["", "## Next steps", "",
-              "1. Review alerts and exact IOC matches against surrounding telemetry and host logs.",
+              "1. Review alerts and exact indicator matches against surrounding telemetry and host logs.",
               "2. Obtain vulnerability scan data before assigning CVSS scores or remediation priorities.",
               "3. Confirm suspicious behavior with host evidence; network observations alone cannot prove compromise.", ""]
     if technical:
@@ -252,7 +252,7 @@ def executive_summary(res: dict) -> str:
                       f"{'was' if len(gaps) == 1 else 'were'} not in the scan, so their risk is unknown.")
     if res.get("ioc_matches"):
         bottom.append(f"{_plural(len(res['ioc_matches']), 'observed indicator')} matched the imported "
-                      "IOC CSV. Review the source information and surrounding telemetry; "
+                      "indicator list. Review the source information and surrounding telemetry; "
                       "a match alone does not confirm malicious activity.")
     L += ["\n\n".join(bottom), "", "## Key numbers", "",
           "| Measure | Value |", "|---|---|",
@@ -265,7 +265,7 @@ def executive_summary(res: dict) -> str:
           f"| Systems with corroborated evidence / to investigate / possible next targets | {len(corr)} / {len(inv)} / {len(spread)} |",
           f"| Active servers missing from the scan | {len(gaps)} |"]
     if "ioc_matches" in res:
-        L.append(f"| IOC CSV matches | {len(res['ioc_matches'])} |")
+        L.append(f"| Indicator matches | {len(res['ioc_matches'])} |")
     L += _networks_table(res)
     L += ["", "## Top risks", ""]
     top = [r for r in F if r["priority"] in ("P1", "P2")][:5] or F[:3]
@@ -423,7 +423,7 @@ def technical_report(res: dict) -> str:
           f"- **Blast radius**: 1.0 to 1.5 from the number of internal hosts this host has completed sessions with "
           f"(walked {cfg['hops']} hops), how many of those carry High/Critical findings, and use of lateral-movement "
           f"protocols (SMB, RDP, SSH, WinRM, database ports).",
-          "- **Indicators** are leads, not proof. *Lead*: the host connects back to an outside address that reached "
+          "- **Behavior leads** are not proof. *Lead*: the host connects back to an outside address that reached "
           "the vulnerable service; new lateral connections or >20 MB uploaded to the internet after that contact; an "
           "IPS/IDS alert on the service that was not blocked; a flagged host newly connecting to this vulnerable service. "
           "*Corroborated*: an unblocked IPS/IDS alert on the service plus post-contact behaviour from the host. "
@@ -453,7 +453,7 @@ def technical_report(res: dict) -> str:
               f"- Internet-exposed vulnerable service: {'yes' if h['internet_exposed'] else 'no'}", ""]
         inds = [i for r in by_host[h["host"]] for i in r["indicators"]]
         if inds:
-            L += ["**Exploitation indicators** (leads unless marked corroborated)", ""]
+            L += ["**Behavior leads** (leads unless marked corroborated)", ""]
             seen = set()
             for i in inds:
                 if i["text"] not in seen:
@@ -741,7 +741,7 @@ def md_to_html(md: str, title: str, inserts: dict | None = None,
     from . import visual
     from . import ioc_archive
     if inserts is not None and ioc_matches:
-        inserts = {**inserts, "IOC matches": [{"replace_table": ioc_archive.table_html(ioc_matches)}]}
+        inserts = {**inserts, "Indicator matches": [{"replace_table": ioc_archive.table_html(ioc_matches)}]}
     body = md_body(md, inserts)
     script = ""
     if inserts is not None:

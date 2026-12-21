@@ -179,7 +179,7 @@ body:not(.gl3d) #viewctl,body.focused #viewctl{display:none}
 .railtop:has(#net-filter:not([hidden])){flex-wrap:wrap}
 /* host list grouped by subnet */
 .railtop{flex-wrap:wrap}.railtop #search{flex:1 1 130px;min-width:130px}
-/* with the IOC pill: search, By subnet, IOC hosts all on one row (rail a bit wider, pills compact) */
+/* with the indicator pill: search, By subnet, hosts with indicator matches all on one row (rail a bit wider, pills compact) */
 #rail:has(#ioc-filter:not([hidden])){width:322px}
 .railtop:has(#ioc-filter:not([hidden])){flex-wrap:nowrap;gap:6px}
 .railtop:has(#ioc-filter:not([hidden])) #search{flex:1 1 0;min-width:0;padding:8px 7px;font-size:12px}

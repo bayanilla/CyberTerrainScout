@@ -52,7 +52,7 @@ def list_cap() -> int:
         return DEFAULT_LIST_CAP
 
 # Timeline view: individual flows drawn at their timestamps. Large runs keep flagged flows (to/from an
-# alert or IOC address, then blocked) up to half the cap, sampled over the whole run, and fill the rest
+# alert or indicator address, then blocked) up to half the cap, sampled over the whole run, and fill the rest
 # with a fixed random sample (see _timeline).
 MAX_TIMELINE_FLOWS, MAX_TIMELINE_ALERTS, MAX_TIMELINE_IOC_LOOKUPS = 20_000, 200, 400
 SEV_RANK = {"Low": 1, "Medium": 2, "High": 3, "Critical": 4}
@@ -674,17 +674,17 @@ def _spread(items: list, cap: int, favour=None, key=lambda x: x[0]) -> list:
 
 
 def _timeline(ds, res: dict, keep: list, ext, services: dict, scanners=frozenset()) -> dict | None:
-    """Flows, IPS alerts and IOC lookups in time order for the Timeline view.
+    """Flows, IPS alerts and indicator lookups in time order for the Timeline view.
 
     Hosts are referenced by their index in ``nodes`` (>= 0), as len(nodes) + i into ``more`` for internal
     hosts the network view leaves out (so their traffic is still drawn), or as -(index + 1) into ``ext``
-    for outside addresses. Flow flags: 1 blocked or failed, 2 to/from an IPS-alert or IOC address, 4 onto
+    for outside addresses. Flow flags: 1 blocked or failed, 2 to/from an IPS-alert or indicator address, 4 onto
     a port with a known vulnerability on the destination host.
 
-    Large runs are sampled: flows to/from an alert or IOC address first, then blocked flows, up to half
+    Large runs are sampled: flows to/from an alert or indicator address first, then blocked flows, up to half
     the budget, each tier sampled at random over the whole run (never just the earliest); the rest is a
     random sample of everything else. ``hist`` then counts every flow per time bucket so the page can say
-    how many flows a stretch of time really had. Alerts and IOC lookups beyond their caps are thinned
+    how many flows a stretch of time really had. Alerts and indicator lookups beyond their caps are thinned
     evenly over the run, keeping alerts that were not blocked first. Alerts with no timestamp of their
     own are listed apart (``untimed``) rather than placed at a guessed time."""
     store = ds.flow_store()
@@ -1063,7 +1063,7 @@ def html(data: dict, ioc_drawer: list | None = None) -> str:
 
 
 def write_html(fh, data: dict, ioc_drawer: list | None = None) -> None:
-    """Write the Explorer page for ``data`` to ``fh``. ``ioc_drawer``: the IOC list for the indicator
+    """Write the Explorer page for ``data`` to ``fh``. ``ioc_drawer``: the indicator list for the indicator
     details drawer, when it should name hosts differently from the map (the all-networks map does)."""
     from . import ioc_archive
     from html import escape

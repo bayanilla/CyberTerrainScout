@@ -369,7 +369,7 @@ class SafetyTests(Base):
 
 
 class IocTests(Base):
-    """Acceptance 4 (part): the IOC text check reads bundle files once, by their archive path."""
+    """Acceptance 4 (part): the indicator text check reads bundle files once, by their archive path."""
 
     def test_ioc_hits_in_a_bundle_are_counted_once_with_the_archive_path(self):
         log = conn_log()

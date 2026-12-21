@@ -1,5 +1,5 @@
-"""Compare reports: tick saved runs, optionally add an IOC CSV to look for again, and see which
-IOCs and vulnerabilities show up in more than one of them (compare.py does the work). Each
+"""Compare reports: tick saved runs, optionally add an indicator list to look for again, and see which
+Indicators and vulnerabilities show up in more than one of them (compare.py does the work). Each
 comparison is saved under <data_dir>/comparisons/<time>/ and opened from there."""
 from __future__ import annotations
 
@@ -19,24 +19,24 @@ FOLDER = "comparisons"                          # inside the data folder; never 
 COMPARISON_ID = r"\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d(?:-\d{1,3})?"
 FILES = ("comparison.html", "comparison.json", "ioc_overlap.csv", "vulnerability_overlap.csv",
          "explorer.html", "explorer.json")
-MAX_UPLOAD = 64 * 1024 * 1024                   # an IOC CSV and the ticked boxes
+MAX_UPLOAD = 64 * 1024 * 1024                   # an indicator list and the ticked boxes
 RECENT = 12
-HINT = ("Looking for IOCs again in large reports can take a few minutes. Keep this tab open; "
+HINT = ("Looking for indicators again in large reports can take a few minutes. Keep this tab open; "
         "the comparison opens here when it's ready.")
 
 PICK = """<h1>Compare reports</h1>
-<p>See which IOCs and vulnerabilities show up in more than one report, and in how many networks.
+<p>See which indicators and vulnerabilities show up in more than one report, and in how many networks.
 Nothing in the reports is changed.</p>
 {error}
 <form method="post" action="/compare" enctype="multipart/form-data" class="cmp-pick" data-busy="Comparing reports…" data-busy-hint="{hint}">
 <input type="hidden" name="csrf" value="{csrf}">
 <h2>Saved reports <span class="hint">({count})</span></h2>
 {table}
-<h2>Look for IOCs again <span class="hint">(optional)</span></h2>
-<label class="check"><input type="checkbox" name="crosscheck" value="1"{crosscheck}> <span>Look for every IOC matched in any
+<h2>Look for indicators again <span class="hint">(optional)</span></h2>
+<label class="check"><input type="checkbox" name="crosscheck" value="1"{crosscheck}> <span>Look for every indicator matched in any
 chosen report in all of them<br><span class="hint">Finds an indicator in reports that were analyzed without it, using each
 report's saved traffic, scan findings and Zeek events.</span></span></label>
-<label for="ioc_csv">IOC CSV</label>
+<label for="ioc_csv">Indicator list</label>
 <input id="ioc_csv" type="file" name="ioc_csv" accept=".csv,text/csv">
 <div class="hint">The same format as on the upload page (type and indicator columns). Every chosen report is searched for it.</div>
 <div class="btnrow"><button type="submit" id="cmp-go">Compare</button> <span class="hint" id="cmp-count" role="status" aria-live="polite"></span></div>
@@ -70,7 +70,7 @@ def _table(reports: list[compare.Report], selected: set[str], labels: dict[str, 
         name = (f'<a href="{html.escape(r.href, quote=True)}" target="_blank" rel="noopener">{html.escape(r.title)}</a>'
                 + (f'<div class="hint">Reopened from {html.escape(r.reopened_from)}</div>' if r.reopened_from else "")
                 + (f'<div class="hint">{html.escape(r.key)}</div>' if r.name else ""))
-        iocs = "no IOC CSV" if r.ioc_matches is None else f"{r.ioc_matches:,}"
+        iocs = "no indicator list" if r.ioc_matches is None else f"{r.ioc_matches:,}"
         rows.append(
             f'<tr data-text="{html.escape((r.title + " " + label + " " + r.key).lower(), quote=True)}">'
             f'<td><input type="checkbox" name="run_{rid}" value="1" aria-label="Compare {html.escape(r.title, quote=True)}"'
@@ -87,7 +87,7 @@ def _table(reports: list[compare.Report], selected: set[str], labels: dict[str, 
             'report was made; change it here for this comparison (your browser remembers the change).</p>'
             '<div class="cmp-scroll"><table class="cmp-table"><thead><tr><th scope="col"><span class="hint">Use</span></th><th scope="col">Report</th>'
             '<th scope="col">Network</th><th scope="col">Analyzed</th><th scope="col" class="num">Hosts</th>'
-            '<th scope="col" class="num">Findings</th><th scope="col" class="num">IOC matches</th></tr></thead>'
+            '<th scope="col" class="num">Findings</th><th scope="col" class="num">Indicator matches</th></tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table></div>')
 
 
@@ -104,7 +104,7 @@ def _recent(app) -> str:
                 about = json.load(fh)
             reports = [str(r) for r in about.get("reports", [])]
             s = about.get("summary", {})
-            what = (f'{s.get("iocs_shared", 0):,} shared IOCs, {s.get("vulns_shared", 0):,} shared vulnerabilities'
+            what = (f'{s.get("iocs_shared", 0):,} shared indicators, {s.get("vulns_shared", 0):,} shared vulnerabilities'
                     f' · {", ".join(reports[:4])}{" …" if len(reports) > 4 else ""}')
         except (OSError, ValueError, AttributeError):
             continue
@@ -133,7 +133,7 @@ def run(req):
     length = req.length()
     if length <= 0 or length > MAX_UPLOAD:
         req.close_connection = True
-        return view(req, f"The IOC CSV must be smaller than {MAX_UPLOAD // 1048576} MB.", code=413)
+        return view(req, f"The indicator list must be smaller than {MAX_UPLOAD // 1048576} MB.", code=413)
     cid, out = new_comparison(app.data_dir)
     upload = os.path.join(out, "in")
     os.makedirs(upload)
@@ -159,7 +159,7 @@ def run(req):
             r.network = labels.get(r.key) or r.network
         if (crosscheck or csvs) and resources.busy():
             raise UserError("An analysis is running on this machine. Wait for it to finish, or compare "
-                            "without looking for IOCs again.")
+                            "without looking for indicators again.")
         save(out, reports, csvs, crosscheck)
     except UserError as exc:
         shutil.rmtree(out, ignore_errors=True)

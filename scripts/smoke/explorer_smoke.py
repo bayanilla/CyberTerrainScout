@@ -12,7 +12,7 @@ Opens each report's explorer.html in headless Chromium and walks every view the 
     rings or reports overlap.
 
 Usage:
-  python scripts/smoke/explorer_smoke.py --samples WORKDIR   analyze the bundled samples, one edge case (IOCs
+  python scripts/smoke/explorer_smoke.py --samples WORKDIR   analyze the bundled samples, one edge case (indicators
                                                              with no article link) and the two-company
                                                              comparison into WORKDIR, then check them
   python scripts/smoke/explorer_smoke.py RUN [RUN ...]       check existing output folders (or explorer.html files)
@@ -62,7 +62,7 @@ def build_samples(work: Path) -> list[Path]:
 
 
 def build_edge_case(work: Path) -> Path:
-    """The Gootloader sample with the article links taken off its IOCs (an IOC CSV may have none):
+    """The Gootloader sample with the article links taken off its indicators (an indicator list may have none):
     Attack paths crashed on that shape from PR #7 until #38."""
     out = work / "edge_iocs_without_articles"
     if (out / "explorer.html").exists():

@@ -1,5 +1,5 @@
 // Investigate view: an investigation graph that grows outward from one lead. Every entity (host, outside
-// address, service, finding, CVE, IPS alert, IOC domain, source article, subnet) is a typed icon, every
+// address, service, finding, CVE, IPS alert, indicator domain, source article, subnet) is a typed icon, every
 // arrow says what it means, and clicking an entity lists the pivots it offers (who reached this host, the
 // hosts with this CVE, where an alert came from...). Pivots only read the Explorer data already in the
 // page: nothing is looked up on the internet. Drawn on a plain 2D canvas; a case stays small (tens to a few
@@ -43,7 +43,7 @@ const TYPES = {
   vuln:    {name: 'Finding', color: PAL.high, icon: pict('<path d="M12 3l8 3v5c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z"/><path d="M12 8v5M12 16.5v.01"/>')},
   cve:     {name: 'CVE', color: PAL.cve, icon: pict('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>')},
   alert:   {name: 'IPS alert', color: PAL.alert, icon: pict('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>')},
-  domain:  {name: 'IOC domain', color: PAL.ioc, icon: pict('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>')},
+  domain:  {name: 'Indicator domain', color: PAL.ioc, icon: pict('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>')},
   article: {name: 'Source article', color: PAL.article, icon: pict('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>')},
   subnet:  {name: 'Subnet', color: PAL.subnet, icon: pict('<circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v5M12 12l-5.5 5.5M12 12l5.5 5.5"/>')},
 };
@@ -126,9 +126,9 @@ function entity(id) {
     const worst = seen.reduce((m, t) => (KIND_RANK[t.kind] ?? 9) < (KIND_RANK[m] ?? 9) ? t.kind : m, '');
     e.worst = worst;
     e.color = ioc ? PAL.ioc : KIND[worst] || TYPES.ip.color;
-    e.sub = ioc ? 'IOC match' : worst === 'alert' ? 'IPS alert' : '';
+    e.sub = ioc ? 'Indicator match' : worst === 'alert' ? 'IPS alert' : '';
     e.props = [['Address', shown(key)], ['Inside hosts it touched', seen.length], ['Worst contact', worst || '–'],
-      ['IOC match', ioc ? 'yes · ' + (ioc.disposition || 'listed') : 'no']];
+      ['Indicator match', ioc ? 'yes · ' + (ioc.disposition || 'listed') : 'no']];
   } else if (type === 'svc') {
     const [ip, port] = key.split('|');
     e.label = port.startsWith('0/') ? 'host-level' : port; e.sub = shortName(ip) || shown(ip);
@@ -149,7 +149,7 @@ function entity(id) {
     e.props = [['Signature', key], ['From', s.src.size + ' address(es)'], ['Against', s.dst.size + ' host(s)']];
   } else if (type === 'domain') {
     const m = iocByValue.get(key) || {};
-    e.sub = m.disposition || 'IOC';
+    e.sub = m.disposition || 'Indicator';
     e.props = [['Domain', key], ['Disposition', m.disposition || '–'],
       ['Seen as', Object.entries(m.observed || {}).map(([k, v]) => `${k} ×${v}`).join(', ') || '–'],
       ['Reported by', (m.sources || []).join(', ') || '–'], ['First seen', (m.first_seen || '').slice(0, 10) || '–'], ['Last seen', (m.last_seen || '').slice(0, 10) || '–']];
@@ -213,7 +213,7 @@ const PIVOTS = {
       .map(p => ({id: entOf(p.ip), label: p.out ? 'talks to ' + portTxt(p.ports_out) : 'reached by ' + portTxt(p.ports_in), color: PAL.none, from: p.out ? 'me' : 'it'}))},
     {key: 'hop2', name: 'Could reach next', run: ip => ((FOCUS[ip] || {}).hop2 || []).filter(x => x.p >= 0.05).slice(0, 10)
       .map(x => ({id: entOf(x.ip), label: `could reach · ${Math.round((x.p || 0) * 100)}%`, color: PAL.violet, from: 'me'}))},
-    {key: 'ioc', name: 'IOC matches', run: ip => IOCS.filter(m => (m.hosts || []).includes(ip))
+    {key: 'ioc', name: 'Indicator matches', run: ip => IOCS.filter(m => (m.hosts || []).includes(ip))
       .map(m => ({id: iocEnt(m), label: Object.keys(m.observed || {})[0] || 'matched', color: PAL.ioc, from: 'me'}))},
     {key: 'subnet', name: 'Subnet', run: ip => { const h = HOSTS.get(ip); return h && h.subnet ? [{id: 'subnet:' + h.subnet, label: 'member of', color: PAL.line, from: 'me'}] : []; }},
   ],
@@ -248,7 +248,7 @@ const PIVOTS = {
     {key: 'art', name: 'Source articles', run: d => ((iocByValue.get(d) || {}).articles || []).map(u => ({id: 'article:' + u, label: 'reported in', color: PAL.article, from: 'me'}))},
   ],
   article: [
-    {key: 'iocs', name: 'Other IOCs from this article', run: u => IOCS.filter(m => (m.articles || []).includes(u)).map(m => ({id: iocEnt(m), label: 'names', color: PAL.ioc, from: 'me'}))},
+    {key: 'iocs', name: 'Other indicators from this article', run: u => IOCS.filter(m => (m.articles || []).includes(u)).map(m => ({id: iocEnt(m), label: 'names', color: PAL.ioc, from: 'me'}))},
   ],
   subnet: [
     {key: 'hosts', name: 'Riskiest hosts in it', run: s => (D.nodes || []).filter(h => h.subnet === s).sort((a, b) => (b.score || 0) - (a.score || 0)).slice(0, 15)
@@ -315,7 +315,7 @@ root.innerHTML = `<canvas id="iv-canvas" aria-label="Investigation graph"></canv
 <aside class="iv-palette"><h3>Entities</h3><div id="iv-types"></div>
   <p class="iv-hint"><b>Click</b> an entity for its details and pivots. <b>Double-click</b> runs its next pivot. Drag an entity to move it. <kbd>Del</kbd> removes it. Uncheck a pivot to take back what it added. Click a type above to hide it.</p></aside>
 <aside class="iv-props" id="iv-props" aria-live="polite"></aside>
-<p id="iv-about" hidden>An investigation graph that grows from one lead. Each <b>icon</b> is an entity (host, outside address, service, finding, CVE, IPS alert, IOC domain, article, subnet) and each <b>arrow</b> says how two are connected. Click an entity and run a <b>pivot</b> to follow the trail. Pivots read only this report; nothing is looked up online. Connections are leads, not confirmed compromise.</p>
+<p id="iv-about" hidden>An investigation graph that grows from one lead. Each <b>icon</b> is an entity (host, outside address, service, finding, CVE, IPS alert, indicator domain, article, subnet) and each <b>arrow</b> says how two are connected. Click an entity and run a <b>pivot</b> to follow the trail. Pivots read only this report; nothing is looked up online. Connections are leads, not confirmed compromise.</p>
 <div id="iv-tip" hidden></div>`;
 const $ = id => document.getElementById(id);
 const cv = $('iv-canvas'), ctx = cv.getContext('2d');
@@ -671,10 +671,10 @@ function syncViewButtons() {
   root.querySelector('[data-view="timeline"]').hidden = !tl || tl.hidden;
 }
 document.addEventListener('vf-views', syncViewButtons);
-// start from what the analyst types: a host name or address, an outside address, a CVE or an IOC domain
+// start from what the analyst types: a host name or address, an outside address, a CVE or an indicator domain
 $('iv-seed-list').innerHTML = (D.nodes || []).filter(h => h.pri === 'P1').slice(0, 200)
   .map(h => `<option value="${esc(shown(h.id))}">${esc(h.name || '')}</option>`).join('') +
-  IOCS.slice(0, 200).map(m => `<option value="${esc(m.value)}">IOC ${esc(m.type)}</option>`).join('') +
+  IOCS.slice(0, 200).map(m => `<option value="${esc(m.value)}">Indicator ${esc(m.type)}</option>`).join('') +
   (CLOUD ? '<option value="aws:account">AWS account</option>' + (CLOUD.keys || []).filter(k => k.flagged).slice(0, 50).map(k => `<option value="${esc(k.key)}">AWS access key</option>`).join('') : '');
 function resolve(q) {
   q = String(q || '').trim(); if (!q) return null;
@@ -708,7 +708,7 @@ function start(id, auto) {
     const t = id.slice(0, id.indexOf(':'));
     if (t === 'host') {
       ['reached', 'svc', 'ioc'].forEach(k => runPivot(id, k, false));
-      // follow the first alerting addresses one more step, and the IOC domains to their articles
+      // follow the first alerting addresses one more step, and the indicator domains to their articles
       [...ents.values()].filter(n => n.e.type === 'ip' && n.parent === id && n.e.worst === 'alert').slice(0, 2).forEach(n => runPivot(n.id, 'alerts', false));
       [...ents.values()].filter(n => n.e.type === 'domain' && n.parent === id).forEach(n => runPivot(n.id, 'art', false));
     } else if (t === 'aws') {
@@ -717,7 +717,7 @@ function start(id, auto) {
   }
   applyLayout(true); refreshUI();
 }
-// default lead: the host the network view has open, else a host with both an IOC match and an unblocked IPS
+// default lead: the host the network view has open, else a host with both an indicator match and an unblocked IPS
 // alert, else the report's start host
 function defaultLead() {
   const f = window.VFExplorer && window.VFExplorer.focused && window.VFExplorer.focused();

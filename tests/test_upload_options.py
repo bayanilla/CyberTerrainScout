@@ -1,4 +1,4 @@
-"""Upload page: the Options shared by both ways of analyzing (IOC CSV with a folder run) and the
+"""Upload page: the Options shared by both ways of analyzing (indicator list with a folder run) and the
 folded upload form. (Incident cases moved to a separate incident triage tool.)"""
 import json
 import os
@@ -83,7 +83,7 @@ class UploadOptionsTests(unittest.TestCase):
             shutil.copy(os.path.join(ARTEX, f), src)
         with open(os.path.join(ARTEX, "ioc_indicators.csv"), "rb") as fh:
             ioc = fh.read()
-        code, _, headers = self.post("/analyze-folder", {"path": src, "report_name": "IOC from options"},
+        code, _, headers = self.post("/analyze-folder", {"path": src, "report_name": "Indicator from options"},
                                      [("ioc_archive", "iocs.csv", ioc), ("folder", "stray.log", b"x")])
         self.assertEqual(code, 303, headers)
         run_id = headers["Location"].split("/")[2]
@@ -92,7 +92,7 @@ class UploadOptionsTests(unittest.TestCase):
         self.assertGreater(res["ioc_archive"]["indicators"], 0)
         kept = os.listdir(os.path.join(self.data, run_id, "in"))
         self.assertIn("SOURCE.txt", kept)
-        self.assertEqual([k for k in kept if k.endswith("stray.log")], [])     # only the IOC CSV is kept
+        self.assertEqual([k for k in kept if k.endswith("stray.log")], [])     # only the indicator list is kept
         self.assertEqual([d for d in os.listdir(self.data) if d.startswith("upload_")], [])
 
     def test_a_plain_ip_list_chosen_under_options_is_the_ioc_list(self):

@@ -44,9 +44,9 @@ Outside addresses appear to the left, connected internal hosts to the right, and
 
 ### Investigate
 
-<a href="explorer_investigate.jpg"><img src="explorer_investigate.jpg" alt="Investigate view of web02 with outside addresses on the left and services, findings, a CVE and IOC domains on the right" width="720"></a>
+<a href="explorer_investigate.jpg"><img src="explorer_investigate.jpg" alt="Investigate view of web02 with outside addresses on the left and services, findings, a CVE and indicator domains on the right" width="720"></a>
 
-An investigation graph grown from web02. Outside addresses and the IPS alert one of them set off are on the left. Its service, findings, the CVE, IOC domains and the source article are on the right. The panel shows the selected finding and its pivots as checkboxes.
+An investigation graph grown from web02. Outside addresses and the IPS alert one of them set off are on the left. Its service, findings, the CVE, indicator domains and the source article are on the right. The panel shows the selected finding and its pivots as checkboxes.
 
 ### Search by traffic
 
@@ -58,7 +58,7 @@ Searching `198.51.100.0/24` lists every host that exchanged traffic with that ra
 
 <a href="upload_current.jpg"><img src="upload_current.jpg" alt="The upload page: report details, options, then a folder to analyze" width="600"></a>
 
-The upload page: optional report details, then Options used by either way of analyzing (internal networks, an IOC CSV, skipping the large copies), a folder to analyze in place, and uploads folded under **Upload files instead**.
+The upload page: optional report details, then Options used by either way of analyzing (internal networks, an indicator list, skipping the large copies), a folder to analyze in place, and uploads folded under **Upload files instead**.
 
 <a href="upload_olive_drab.jpg"><img src="upload_olive_drab.jpg" alt="The upload page in the Olive Drab theme" width="600"></a>
 

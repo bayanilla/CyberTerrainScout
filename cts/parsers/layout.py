@@ -17,7 +17,7 @@ Cyber Terrain Scout's records. Three steps, kept apart on purpose:
 
 ``read(path, layout, stats)``
     Reads every row with a mapping (a draft the analyst approved, or a saved one) and yields Flows,
-    plus an event for each row that carries a domain, URL or hash, so IOC matching sees them.
+    plus an event for each row that carries a domain, URL or hash, so indicator matching sees them.
 
 Nothing here reads a row's values into results: a draft holds column names and positions only.
 

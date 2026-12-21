@@ -183,7 +183,7 @@ class ObservablePageTests(unittest.TestCase):
         self.assertEqual([r["indicator"] for r in obs.watchlist(self.data)], ["x.example"])
 
     def test_new_case_analysis_reads_the_watchlist(self):
-        obs.watch(self.data, "ip", "198.51.100.65")            # in the sample's traffic, not its IOC list
+        obs.watch(self.data, "ip", "198.51.100.65")            # in the sample's traffic, not its indicator list
         _, _, headers = self.post("/analyze-folder", {"case": "new", "report_name": "Watched", "path": SAMPLE})
         self.assertTrue(jobs.wait_idle(120))
         cid = re.fullmatch(r"/cases/(VS-\d{4}-\d{3})/", headers["Location"])[1]

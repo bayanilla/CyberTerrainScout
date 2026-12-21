@@ -79,7 +79,7 @@
 
   // Built-in offline assistant: offer a few starting questions while the conversation is empty.
   const SUGGESTIONS = ['What should we fix first?', 'Show outbound callbacks', 'Any lateral movement?',
-    'What is exposed to the internet?', 'Which IOCs matched?', 'What could this analysis be missing?'];
+    'What is exposed to the internet?', 'Which indicators matched?', 'What could this analysis be missing?'];
   function focusedHost() {
     const m = location.hash.match(/host=([^&]+)/);
     try { return m ? decodeURIComponent(m[1]) : ''; } catch (e) { return ''; }
@@ -94,7 +94,7 @@
     }
     box.replaceChildren();
     const intro = document.createElement('p');
-    intro.textContent = 'Ask about a host, IP, CVE, plugin ID or IOC, or start with one of these:';
+    intro.textContent = 'Ask about a host, IP, CVE, plugin ID or indicator, or start with one of these:';
     box.appendChild(intro);
     const host = focusedHost();
     (host ? ['Explain ' + host].concat(SUGGESTIONS) : SUGGESTIONS).forEach(text => {

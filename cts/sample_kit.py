@@ -2,7 +2,7 @@
 
 A sample module builds a :class:`Log` (sessions, DNS lookups, HTTP requests, TLS handshakes, IDS alerts,
 Zeek notices), describes its scanned hosts and findings, and calls :func:`write`. Everything written is
-plain text: Zeek TSV logs, a Suricata eve.json, a .nessus XML scan, an IOC CSV and article previews.
+plain text: Zeek TSV logs, a Suricata eve.json, a .nessus XML scan, an indicator list and article previews.
 No payloads, binaries or captures are produced.
 """
 from __future__ import annotations

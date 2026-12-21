@@ -232,7 +232,7 @@ def _is_tar_head(block: bytes) -> bool:
 
 def expand(paths: list[str], tmp_base: str | None = None, limits: Limits | None = None,
            keep=frozenset()) -> Bundle:
-    """Open every bundle among ``paths`` (not those in ``keep``, e.g. chosen IOC lists). Loose
+    """Open every bundle among ``paths`` (not those in ``keep``, e.g. chosen indicator lists). Loose
     files pass through in order; each bundle is replaced, in place, by its files in name order."""
     limits = limits or Limits.from_env()
     bundle = Bundle(limits=limits)

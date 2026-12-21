@@ -225,7 +225,7 @@ def _account(row) -> str:
 
 
 def _url_fields(url: str) -> dict:
-    """RemoteUrl is usually a bare host name, sometimes a full URL: either is matched against IOCs."""
+    """RemoteUrl is usually a bare host name, sometimes a full URL: either is matched against indicators."""
     url = url.strip()
     if not url:
         return {}
@@ -236,7 +236,7 @@ def _url_fields(url: str) -> dict:
 
 
 def _fields(row: dict, action: str) -> dict:
-    """What the Explorer shows and the IOC matcher reads. Field names follow the matcher's
+    """What the Explorer shows and the indicator matcher reads. Field names follow the matcher's
     (domain/url/sha1/md5/sha256), so a known-bad host name or process hash is found."""
     get = lambda k: text(row.get(k)).strip()
     f = {"device": get("devicename"), "device_id": get("deviceid"), "action": action,
@@ -253,7 +253,7 @@ def _fields(row: dict, action: str) -> dict:
     extra = _json_value(row.get("additionalfields"))
     if isinstance(extra, dict) and extra:
         f["additional"] = extra
-        # the Zeek-signal keys the IOC matcher knows (host, query, server_name, uri) count too
+        # the Zeek-signal keys the indicator matcher knows (host, query, server_name, uri) count too
         for k in ("host", "query", "server_name", "uri"):
             if isinstance(extra.get(k), str) and extra[k]:
                 f[k] = extra[k]

@@ -1,4 +1,4 @@
-"""The text in any input file, for the IOC address check (``ioc_archive.sweep_files``).
+"""The text in any input file, for the indicator address check (``ioc_archive.sweep_files``).
 
 A file is recognised by its first bytes, not its name, and read as one or more *pieces*, each a
 stream of text lines:

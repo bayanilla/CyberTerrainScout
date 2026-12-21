@@ -10,7 +10,7 @@ from its timestamp, and every CSV).
 | Change | Where | Why |
 | --- | --- | --- |
 | One way to open DuckDB | `cts/db.py` | Every connection goes through `db.connect()`. It refuses DuckDB older than 1.2 (cannot run the store) and 1.3.0 (silently drops rows from joins on a time range), and turns off DuckDB's on-demand download of extensions, so the engine never reaches the internet by itself. `requirements.txt` pins `duckdb>=1.2,!=1.3.0,<2`. |
-| IOC matching in SQL | `cts/ioc_archive.py`, `Store.flow_ips`, `Store.pair_counts` | Indicators are matched against the distinct addresses in the store, not by walking every session in Python. |
+| Indicator matching in SQL | `cts/ioc_archive.py`, `Store.flow_ips`, `Store.pair_counts` | Indicators are matched against the distinct addresses in the store, not by walking every session in Python. |
 | `flows.csv` written by DuckDB | `Store.export_flows_csv` | One `COPY` statement, byte for byte what the Python writer produced, spreadsheet formula guard included. |
 | Alerts are a table | `cts/correlate.py` | IDS and firewall alerts are joined to findings in one query, not looked up finding by finding. Event counts per stream come from DuckDB too. |
 | Native readers | `cts/parsers/native.py` | Zeek `conn` logs (TSV) and Palo Alto CSV exports, usually most of the bytes, are parsed by DuckDB straight into Parquet. |
@@ -49,7 +49,7 @@ hundred randomly damaged files. Set `CTS_NATIVE_READERS=0` to switch the native 
 
 - Findings are still Python records. Only the alerts moved into DuckDB; exposure, anchors and
   scoring are computed in the same mix of SQL and Python as before.
-- IOC matching against Zeek events (DNS, TLS, HTTP, files) is still a Python loop.
+- Indicator matching against Zeek events (DNS, TLS, HTTP, files) is still a Python loop.
 - The Explorer's per-host contact lists are still assembled in Python (see Speed above).
 - The store's own SQL (`cts/store.py`) and the Explorer's flow queries are still inline; only
   the correlator's queries moved to `model.sql`.

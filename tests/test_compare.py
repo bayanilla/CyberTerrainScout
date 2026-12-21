@@ -1,4 +1,4 @@
-"""Compare reports: IOCs and vulnerabilities counted across saved reports, the re-hunt over saved
+"""Compare reports: indicators and vulnerabilities counted across saved reports, the re-hunt over saved
 data, the command line and the web page."""
 import contextlib
 import csv
@@ -58,7 +58,7 @@ class CompareTests(unittest.TestCase):
                 (LAW, goot, {"name": "Law firm intrusion"})):
             out = os.path.join(cls.data, run_id, "out")
             # Compare searches a report's saved normalized data, not the raw input files, so the
-            # analysis' IOC text sweep (hits in the files' text) is off for the runs compared here.
+            # analysis' indicator text sweep (hits in the files' text) is off for the runs compared here.
             with contextlib.redirect_stderr(io.StringIO()):
                 run(paths, out, Config(ioc_text_sweep=False), article_previews=False, report=report)
             cls.folder[run_id] = out
@@ -85,7 +85,7 @@ class CompareTests(unittest.TestCase):
 
     # -- the re-hunt ---------------------------------------------------------------------------
     def test_rehunt_finds_what_the_analysis_found(self):
-        """Looking for a report's own IOC CSV in its saved data finds the same indicators, hosts
+        """Looking for a report's own indicator list in its saved data finds the same indicators, hosts
         and counts as the analysis did: flows, scan findings, IPS/IDS alerts and Zeek events."""
         for run_id, csv_path in ((NOV, self.plant_iocs), (LAW, self.law_iocs)):
             with self.subTest(run_id):
@@ -285,7 +285,7 @@ class CompareTests(unittest.TestCase):
             self.assertGreaterEqual(card["peers_total"], len(card["peers"]))
         out = {e["ip"]: e for e in data["internet"]}
         self.assertEqual(len(out), len(data["internet"]))
-        dns = out["8.8.8.8"]                                       # an IOC, reached from both plant networks
+        dns = out["8.8.8.8"]                                       # an indicator, reached from both plant networks
         self.assertTrue({nov, seg} <= set(dns["islands"]), dns["islands"])
         self.assertGreater(dns["hosts_total"], combine.MAX_TARGETS)
         self.assertEqual(len(dns["targets"]), combine.MAX_TARGETS)  # beams to the worst hosts of each network
@@ -317,7 +317,7 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(vuln["islands"], sorted([isl["Plant 3 November"], isl["Plant 3 December"]]))
         for n in data["nodes"]:
             self.assertTrue(all(items[j]["reports"] > 1 for j in n.get("sh", ())))
-        for k, rep in enumerate(c["reports"]):                   # [plain, IOC or vulnerability, shared]
+        for k, rep in enumerate(c["reports"]):                   # [plain, indicator or vulnerability, shared]
             mine = [n for n in data["nodes"] if n["net"] == k]
             self.assertEqual(sum(rep["levels"]), len(mine))
             self.assertEqual(rep["levels"][2], sum(1 for n in mine if n.get("sh")))
@@ -326,13 +326,13 @@ class CompareTests(unittest.TestCase):
         self.assertTrue(c["reports"][isl["Segment 6"]]["telemetry_only"])
 
     def test_map_is_trimmed_fairly(self):
-        """Over MAX_NODES: shared-item hosts first, then the other IOC and vulnerability hosts, then
+        """Over MAX_NODES: shared-item hosts first, then the other indicator and vulnerability hosts, then
         the rest, taken in turn from each report, each in its report's own order."""
         result = compare.compare(self.reports(NOV, SEG, LAW))
         full = combine.build(result)[0]
         level = lambda n: 2 if n.get("sh") else 1 if (n.get("sev") or full["ioc_counts"].get(n["id"])) else 0
         by_level = [sum(1 for n in full["nodes"] if level(n) == lv) for lv in (0, 1, 2)]
-        cap = by_level[2] + by_level[1] // 2                     # cuts into the IOC and vulnerability hosts
+        cap = by_level[2] + by_level[1] // 2                     # cuts into the indicator and vulnerability hosts
         with mock.patch.object(combine, "MAX_NODES", cap):
             data = combine.build(result)[0]
         c, ids = data["combined"], {n["id"] for n in data["nodes"]}
@@ -505,7 +505,7 @@ class CompareTests(unittest.TestCase):
 
 
 class CompareWebTests(unittest.TestCase):
-    """The Compare page on the upload server: tick saved runs, optionally add an IOC CSV."""
+    """The Compare page on the upload server: tick saved runs, optionally add an indicator list."""
 
     @classmethod
     def setUpClass(cls):

@@ -263,7 +263,7 @@ class ExploreTests(unittest.TestCase):
         bad = [f for f in t["flows"] if f[4] & 2]
         self.assertIn(("10.10.1.10", "203.0.113.45", 4444), {(name(f[1]), name(f[2]), f[3]) for f in bad})
         self.assertTrue(any(f[4] & 4 for f in t["flows"]))          # onto a vulnerable port
-        self.assertEqual(t["ioc_lookups"], [])                       # no IOC archive in this run
+        self.assertEqual(t["ioc_lookups"], [])                       # no indicator list in this run
 
     def test_timeline_marks_ioc_domain_lookups(self):
         ts = datetime(2026, 1, 1, 8, tzinfo=timezone.utc)

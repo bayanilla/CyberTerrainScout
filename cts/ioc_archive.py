@@ -1,4 +1,4 @@
-"""Import typed IOC CSV files and retain optional source provenance."""
+"""Import typed indicator list files and retain optional source provenance."""
 from __future__ import annotations
 
 import csv
@@ -45,8 +45,8 @@ def _typed(path: str) -> bool:
         return False
 
 
-# A plain list (one indicator per line, header optional) is taken as the IOC list when it is chosen
-# as one (--ioc-csv, or the IOC list under Options on the Analyze page), or when its file name has
+# A plain list (one indicator per line, header optional) is taken as the indicator list when it is chosen
+# as one (--ioc-csv, or the indicator list under Options on the Analyze page), or when its file name has
 # "ioc" in it: a list of the network's own hosts in the same folder is then not mistaken for one.
 LIST_SUFFIXES = (".csv", ".txt")
 _HEADER = re.compile(r"[A-Za-z][\w .-]{0,40}")
@@ -68,7 +68,7 @@ def is_list(path: str, sample: int = 50) -> bool:
 
 
 def is_archive(path: str) -> bool:
-    """An IOC list found among the input files: a CSV with type and indicator columns, or a plain
+    """An indicator list found among the input files: a CSV with type and indicator columns, or a plain
     list of indicators whose file name has "ioc" in it."""
     name = os.path.basename(path).lower()
     if name.endswith(".csv") and _typed(path):
@@ -188,7 +188,7 @@ def _read_list(path: str, archive: dict, stat: ParseStats) -> None:
 
 
 def read_archives(paths: list[str]) -> tuple[dict, list[ParseStats]]:
-    """The indicators in IOC lists: CSVs with type and indicator columns (and optional source
+    """The indicators in indicator lists: CSVs with type and indicator columns (and optional source
     links, first/last seen and disposition), or plain lists with one indicator per line."""
     archive: dict[tuple[str, str], dict] = {}
     stats = []
@@ -198,7 +198,7 @@ def read_archives(paths: list[str]) -> tuple[dict, list[ParseStats]]:
             stat.fmt = "ioc_list"
             _read_list(path, archive, stat)
             if not stat.kept:
-                raise UserError(f"No indicators found in {os.path.basename(path)}: an IOC list is a CSV with "
+                raise UserError(f"No indicators found in {os.path.basename(path)}: an indicator list is a CSV with "
                                 "type and indicator columns, or one IP address (or domain, URL, hash, CVE) per line.")
             stats.append(stat)
             continue
@@ -246,7 +246,7 @@ FIELD_KINDS = {name: kind for kind, names in FIELD_TYPES.items() for name in nam
 
 
 class Matcher:
-    """Exact matches of an IOC archive, fed one observation at a time.
+    """Exact matches of an indicator list, fed one observation at a time.
 
     The analysis feeds it a run's own data (``match_archive``); Compare reports feeds it the
     normalized data saved with a finished report (compare.py), so both find the same things."""
@@ -651,8 +651,8 @@ def _match_flows(ds, m: Matcher) -> None:
 
 
 def markdown_section(matches: list[dict]) -> str:
-    lines = ["## IOC matches", "",
-             "Exact matches to the imported IOC CSV are leads for review, not proof of malicious activity.", ""]
+    lines = ["## Indicator matches", "",
+             "Exact matches to the imported indicator list are leads for review, not proof of malicious activity.", ""]
     if not matches:
         return "\n".join(lines + ["No imported indicators matched the supplied telemetry or scan findings.", ""])
     lines += ["| Indicator | Type | Related hosts | Observed in | Source links |",
@@ -776,7 +776,7 @@ SCRIPT = r"""<script>
     heading.textContent = item.type.toUpperCase() + ' · ' + item.value;
     body.append(heading);
     const note = document.createElement('p');
-    note.textContent = 'Exact IOC match. Review the source and surrounding telemetry before drawing a conclusion.';
+    note.textContent = 'Exact indicator match. Review the source and surrounding telemetry before drawing a conclusion.';
     body.append(note);
     const context = document.createElement('p');
     context.textContent = 'Observed in: ' + Object.entries(item.observed).map(([k,v]) => v + ' ' + k).join(', ')
@@ -831,7 +831,7 @@ SCRIPT = r"""<script>
         }
         card.append(more);
         const caution = document.createElement('small');
-        caution.textContent = 'AI-generated from the article. The IOC match is a lead, not proof of compromise.';
+        caution.textContent = 'AI-generated from the article. The indicator match is a lead, not proof of compromise.';
         card.append(caution);
         li.append(card);
       } else if (preview && preview.overview) {
@@ -849,7 +849,7 @@ SCRIPT = r"""<script>
     if (item.articles.length) body.append(list);
     else {
       const missing = document.createElement('p');
-      missing.textContent = 'No source link was provided in the IOC CSV.';
+      missing.textContent = 'No source link was provided in the indicator list.';
       body.append(missing);
     }
     drawer.hidden = shade.hidden = false;

@@ -21,7 +21,7 @@ pulled application data, user lists and email lists, and created administrator a
 persistent API token; the task for a semiconductor equipment supplier carried VPN gateway addresses,
 group names and shared group passwords for several sites. The report publishes two addresses, the
 Cairn server (154.44.31.4) and the staging and attack-egress node (82.29.129.54), and no other
-indicators. Here every attack session comes from the egress node; the Cairn server is only in the IOC
+indicators. Here every attack session comes from the egress node; the Cairn server is only in the indicator
 list, since the report doesn't describe victims reaching it. Everything else (which site saw what,
 timings, volumes, the bursts of machine-paced requests between pauses) is invented:
 
@@ -83,7 +83,7 @@ local Zeek script flags the think-then-act cadence. 27 Oct, UTC:
 
 Both companies' sensors cover the Gootloader sample's two days. The six new site folders, one folder per
 company (ridgeline/denver, ridgeline/tampa, corvane/hq, corvane/phoenix, corvane/austin, corvane/dresden)
-with a sites list (sites.csv) naming each site's report and company, carry one IOC
+with a sites list (sites.csv) naming each site's report and company, carry one indicator
 list with all three reports' indicators, the way a service provider runs one feed for every client,
 except Dresden's: it predates Unit 42's Cairn report, so only Compare's re-hunt finds the Cairn egress
 address there. Internal addresses overlap on purpose: both head offices use 10.20.0.0/24 for servers.
@@ -196,7 +196,7 @@ SITES = [
      "GitLab, tools fetched from the staging server. A user also lands on two Gootloader sites (blocked), "
      "and the ARTEX scanner (Unit 42's October note) probes the VPN gateway."),
     ("corvane/dresden", "Corvane Dresden service center", "Corvane",
-     "Sample: the leaked group password no longer works here; only failed VPN logins. Analyzed with the IOC "
+     "Sample: the leaked group password no longer works here; only failed VPN logins. Analyzed with the indicator "
      "feed from before Unit 42's Cairn report, so only Compare's re-hunt finds the egress address. The ARTEX "
      "scanner (Unit 42's October note) probes the VPN gateway."),
 ]

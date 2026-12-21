@@ -194,7 +194,7 @@ def _run(ds, archive_paths, outdir, cfg, article_previews, article_preview_cache
             res["ioc_archive"]["text_sweep"] = swept
     if found and found.archives:
         res["bundles"] = found.summary()
-    # BIG-IP sign-ins and changes, flagged against the alerts and IOC matches found above
+    # BIG-IP sign-ins and changes, flagged against the alerts and indicator matches found above
     admin = f5admin.analyze(ds.zeek_events, ds.threats, cfg.internal_nets, res.get("ioc_matches"))
     if admin:
         res["f5_admin"] = f5admin.public(admin)

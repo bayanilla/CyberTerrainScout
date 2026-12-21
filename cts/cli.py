@@ -121,7 +121,7 @@ def _compare(args) -> int:
         return 2
     s = result["summary"]
     print(f"\nCompared {s['reports']} report(s) from {s['networks']} network(s).")
-    print(f"IOCs in more than one report: {s['iocs_shared']} of {s['iocs']}")
+    print(f"Indicators in more than one report: {s['iocs_shared']} of {s['iocs']}")
     print(f"Vulnerabilities in more than one report: {s['vulns_shared']} of {s['vulns']}")
     if result["rehunt"]["indicators"]:
         print(f"Re-hunt: {result['rehunt']['indicators']} indicator(s) looked for again; "
@@ -259,7 +259,7 @@ def main(argv=None) -> int:
                        help="where to write temporary Parquet/DuckDB files (default: system temp "
                             "or $CTS_WORKDIR); use a disk with room for large inputs")
         p.add_argument("--no-ioc-text-sweep", dest="ioc_text_sweep", action="store_false",
-                       help="with an IOC list, compare only the addresses the readers took out of the "
+                       help="with an indicator list, compare only the addresses the readers took out of the "
                             "files, not every address written anywhere in them, in any format (faster on "
                             "very large inputs)")
         p.add_argument("--no-normalized-copies", dest="normalized_copies", action="store_false",
@@ -274,7 +274,7 @@ def main(argv=None) -> int:
     a.add_argument("--format", action="append", default=[], metavar="FILE=FORMAT",
                    help=f"force a file's format ({', '.join(FORMATS)}, pcap)")
     a.add_argument("--ioc-csv", dest="ioc_archive", action="append", default=[], metavar="FILE",
-                   help="IOC list: a CSV with type and indicator columns, or one IP address (or domain, "
+                   help="Indicator list: a CSV with type and indicator columns, or one IP address (or domain, "
                         "URL, hash, CVE) per line (repeatable; also found in input folders, a plain list "
                         "when its file name has \"ioc\" in it)")
     a.add_argument("--ioc-archive", dest="ioc_archive", action="append", help=argparse.SUPPRESS)
@@ -326,7 +326,7 @@ def main(argv=None) -> int:
     x.add_argument("--no-open", action="store_true", help="write the explorer without opening a browser")
     x.add_argument("--format", action="append", default=[], metavar="FILE=FORMAT", help=argparse.SUPPRESS)
     x.add_argument("--ioc-csv", dest="ioc_archive", action="append", default=[], metavar="FILE",
-                   help="IOC list: typed CSV, or one indicator per line")
+                   help="Indicator list: typed CSV, or one indicator per line")
     x.add_argument("--ioc-archive", dest="ioc_archive", action="append", help=argparse.SUPPRESS)
     x.add_argument("--no-article-preview", action="store_true",
                    help="skip fetching short source previews")
@@ -335,15 +335,15 @@ def main(argv=None) -> int:
     common(x)
     report_flags(x)
 
-    c = sub.add_parser("compare", help="which IOCs and vulnerabilities show up in more than one saved report")
+    c = sub.add_parser("compare", help="which indicators and vulnerabilities show up in more than one saved report")
     c.add_argument("reports", nargs="+", metavar="FOLDER",
                    help="report output folders (with results.json), or folders that contain them, such as "
                         "the upload page's data folder")
     c.add_argument("-o", "--out", default="cts_compare", help="output folder (default cts_compare)")
     c.add_argument("--ioc-csv", action="append", default=[], metavar="CSV",
-                   help="IOC CSV to look for again in every report's saved data (repeatable)")
+                   help="Indicator list to look for again in every report's saved data (repeatable)")
     c.add_argument("--no-crosscheck", action="store_true",
-                   help="don't look for the IOCs one report matched in the other reports")
+                   help="don't look for the indicators one report matched in the other reports")
     c.add_argument("--network", action="append", default=[], metavar="FOLDER=NAME",
                    help="count the report in FOLDER as network NAME (repeatable); default: its network "
                         "name, else its report name")
@@ -508,7 +508,7 @@ def main(argv=None) -> int:
         print(f"\n{s['flows']} sessions. No vulnerability data available; vulnerability status unknown.")
         print(f"{s['threat_alerts']} IPS/IDS alerts; {len(res['network_leads'])} return-connection leads for review.")
     if "ioc_matches" in res:
-        print(f"IOC CSV matches for review: {len(res['ioc_matches'])}")
+        print(f"Indicator matches for review: {len(res['ioc_matches'])}")
     if args.cmd == "explore":
         url = "file://" + os.path.abspath(paths["explorer.html"]) + (f"#host={args.focus}" if args.focus else "")
         print(f"\nExplorer: {url}")
