@@ -19,7 +19,7 @@ Nothing is built on your computer. Put compose.yaml and env.example in a folder 
       docker load -i cts-@VERSION@-image-amd64.tar.gz
     cts-@VERSION@-sbom-<arch>.spdx.json lists every package in that image file, for
     your own vulnerability scanner or approval process.
-    In .env also set CTS_OFFLINE=1 (skips IOC article previews), keep the Security
+    In .env also set CTS_OFFLINE=1 (skips article previews for indicator matches), keep the Security
     Assistant on the built-in offline provider and leave CLOUDFLARE_RADAR_API_TOKEN unset.
 
 3. Start it:

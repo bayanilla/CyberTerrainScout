@@ -16,7 +16,7 @@ Of 438 vulnerabilities reported by the scanner, 49 sit on services with no obser
 
 4 active servers seen on the network were not in the scan, so their risk is unknown.
 
-28 observed indicators matched the imported IOC CSV. Review the source information and surrounding telemetry; a match alone does not confirm malicious activity.
+28 observed indicators matched the imported indicator list. Review the source information and surrounding telemetry; a match alone does not confirm malicious activity.
 
 ## Key numbers
 
@@ -30,7 +30,7 @@ Of 438 vulnerabilities reported by the scanner, 49 sit on services with no obser
 | Exploitable vulnerabilities with observed traffic | 29 |
 | Systems with corroborated evidence / to investigate / possible next targets | 2 / 0 / 2 |
 | Active servers missing from the scan | 4 |
-| IOC CSV matches | 28 |
+| Indicator matches | 28 |
 
 ## Top risks
 
@@ -55,9 +55,9 @@ The assessment combines the vulnerability scan with 10,478 observed network sess
 
 Full evidence for every finding is in the technical report.
 
-## IOC matches
+## Indicator matches
 
-Exact matches to the imported IOC CSV are leads for review, not proof of malicious activity.
+Exact matches to the imported indicator list are leads for review, not proof of malicious activity.
 
 | Indicator | Type | Related hosts | Observed in | Source links |
 |---|---|---|---|---|

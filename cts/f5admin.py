@@ -10,7 +10,7 @@ parsers/f5_admin.py reads the lines (stream ``f5_admin``). This module:
   agent querying the folder with DuckDB;
 * ``markdown_section`` is the report section.
 
-"Suspicious traffic" here is what the run already found: IDS/IPS alerts (threats) and IOC matches.
+"Suspicious traffic" here is what the run already found: IDS/IPS alerts (threats) and indicator matches.
 Every flag is a lead to check, not proof: an administrator changing a virtual server is routine; the
 same change minutes after a sign-in from an address that tripped an alert is not.
 """
@@ -27,7 +27,7 @@ from .parsers.f5_admin import COLUMNS, STREAM
 
 # rule id -> (title, severity, MITRE ATT&CK technique)
 RULES = {
-    "login_from_alerted_address": ("Sign-in to the BIG-IP from an address seen in an IDS/IPS alert or IOC match",
+    "login_from_alerted_address": ("Sign-in to the BIG-IP from an address seen in an IDS/IPS alert or indicator match",
                                    "high", "T1078 Valid Accounts"),
     "outside_login": ("Successful sign-in from outside the internal networks", "high", "T1133 External Remote Services"),
     "password_guessing": ("Many failed sign-ins from one address", "medium", "T1110 Brute Force"),
@@ -102,7 +102,7 @@ def _words_hit(text: str, words) -> bool:
 
 
 class _Alerts:
-    """IDS/IPS alerts and IOC matches by address, and all alert times, to find what is near what."""
+    """IDS/IPS alerts and indicator matches by address, and all alert times, to find what is near what."""
 
     def __init__(self, threats, ioc_matches):
         self.by_ip: dict[str, list] = defaultdict(list)      # ip -> [(ts or None, name)]
@@ -116,7 +116,7 @@ class _Alerts:
         self.times.sort(key=lambda x: x[0])
         for m in ioc_matches or ():
             if m.get("type") in ("ip", "ipv4", "ipv6", "cidr"):
-                self.by_ip[m.get("value", "")].append((None, f"IOC match {m.get('value')} ({m.get('id', '')})"))
+                self.by_ip[m.get("value", "")].append((None, f"Indicator match {m.get('value')} ({m.get('id', '')})"))
 
     def for_ip(self, ip: str, ts) -> tuple | None:
         """The alert on ``ip`` closest in time (within LINK_WINDOW), or an untimed one: (name, minutes)."""
@@ -355,7 +355,7 @@ Same rows in `f5_admin.parquet` (typed) and `f5_admin.csv`. Query with DuckDB, f
 | flagged | true when one of the rules below matched |
 | flag_reasons | rule ids, `; `-separated, most severe first |
 | severity | of the most severe rule: high, medium, low |
-| nearest_alert | the IDS/IPS alert or IOC match tied to this row (or the flagged sign-in a change belongs to) |
+| nearest_alert | the IDS/IPS alert or indicator match tied to this row (or the flagged sign-in a change belongs to) |
 | nearest_alert_minutes | minutes from this row to that alert (negative: the alert came first) |
 | source | input file the line came from |
 | raw | the original log line |
@@ -364,7 +364,7 @@ Rules (each is a lead to check, not proof):
 
 | rule | severity | when |
 |---|---|---|
-| login_from_alerted_address | high | sign-in (or failed sign-in) from an address that has an IDS/IPS alert within 24 hours, or an IOC match |
+| login_from_alerted_address | high | sign-in (or failed sign-in) from an address that has an IDS/IPS alert within 24 hours, or an indicator match |
 | outside_login | high | successful sign-in from an address outside the run's internal networks |
 | guessed_then_in | high | successful sign-in after 5+ failures from the same address in the hour before |
 | change_after_flagged_login | high | change or command by the same user on the same BIG-IP within 8 hours after a flagged sign-in, before that user signed out |

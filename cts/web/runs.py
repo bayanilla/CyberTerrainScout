@@ -299,7 +299,7 @@ def index(req, run_id: str, run_dir: str):
                     " That folder has no <code>explorer.html</code>, so the Explorer and Timeline can't be shown.")
                  + "</p>" + items)
     status = ('<p role="status"><strong>No vulnerability data available; vulnerability status unknown.</strong> '
-              'Network observations and IOC matches are leads for review.</p>' if telemetry_only else '')
+              'Network observations and indicator matches are leads for review.</p>' if telemetry_only else '')
     name, about = report.get("name") or "", report.get("description") or ""
     heading = f"<h1>{html.escape(name)}</h1>" if name else "<h1>Results</h1>"
     network = (f'<p class="report-network"><strong>Network:</strong> {html.escape(report["network"])}</p>'
@@ -345,7 +345,7 @@ def _article_briefs(result: dict, cfg, csrf: str, here: str) -> str:
 
 
 def radar(req, run_id: str):
-    """POST /runs/<id>/radar: Cloudflare Radar context for an IOC this run matched."""
+    """POST /runs/<id>/radar: Cloudflare Radar context for an indicator this run matched."""
     run_dir = req.app.run_out(run_id)
     if not os.path.isdir(run_dir):
         return req.send_json(404, {"error": "Analysis run not found."})

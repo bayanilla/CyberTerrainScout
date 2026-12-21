@@ -3,15 +3,15 @@ cases share them, and a watchlist of indicators every new case analysis also loo
 
 An observable is a (type, value) pair from one of:
 
-- the IOC matches of a case's analyses (``ioc_matches`` in results.json),
-- the hosts with indicator matches in those analyses (type ``host``),
+- the indicator matches of a case's analyses (``ioc_matches`` in results.json),
+- the hosts with behavior leads in those analyses (type ``host``),
 - the CVEs of their P1 and P2 findings (type ``cve``),
 - the case's pins, of every kind (cases.PIN_KINDS).
 
 Reading results.json is the slow part (it can be tens of MB), so what each analysis holds is kept in
 ``<data folder>/observables/index.json``, reused while results.json keeps its size and time; each
 case's pins are reused while its ``updated`` stamp is the same. The watchlist is
-``<data folder>/observables/watchlist.csv``, in the ``type,indicator,source_url`` form IOC lists use.
+``<data folder>/observables/watchlist.csv``, in the ``type,indicator,source_url`` form indicator lists use.
 """
 from __future__ import annotations
 
@@ -327,7 +327,7 @@ def watched(data_dir: str) -> set[tuple[str, str]]:
 
 
 def snapshot(data_dir: str, run_root: str) -> str | None:
-    """Copy the watchlist into a run's input folder for its analysis to read as an IOC list; None
+    """Copy the watchlist into a run's input folder for its analysis to read as an indicator list; None
     when the watchlist is empty. The copy keeps what the analysis looked for, even if the
     watchlist changes later."""
     with _wlock:

@@ -34,7 +34,7 @@ CSRF token: a `csrf` form field, a `csrf` JSON field, or an `X-CSRF-Token` heade
 | `POST /team/analysts` | Adds an analyst (form: `name`) or removes one (`action=remove`). Kept in `<data folder>/analysts.json`. |
 | `POST /team/sla` | Saves SLA targets in hours (form: `<Severity>_triage`, `<Severity>_contain`), or `action=reset` for the defaults. Kept in `<data folder>/sla.json` (seconds). |
 | `GET /analyze` | The analysis form without a case (the old upload page). |
-| `POST /analyze-folder` | Analyzes a folder in place (multipart: `path`, optional `internal_nets`, `ioc_archive` IOC CSV, `skip_copies=1`, the `report_*` fields and `case`: `new` with the `case_*` fields to create an investigation, or a case id to add data to it; the case's page opens afterwards). A completed report's output folder (with `results.json`) is reopened instead, without reanalyzing; a folder with a `sites.csv` is analyzed one report per site and then compared. |
+| `POST /analyze-folder` | Analyzes a folder in place (multipart: `path`, optional `internal_nets`, `ioc_archive` indicator list, `skip_copies=1`, the `report_*` fields and `case`: `new` with the `case_*` fields to create an investigation, or a case id to add data to it; the case's page opens afterwards). A completed report's output folder (with `results.json`) is reopened instead, without reanalyzing; a folder with a `sites.csv` is analyzed one report per site and then compared. |
 | `POST /folder-kind` | Whether `path` is a completed report's output folder (JSON `{"report": true}`); the page then labels its button Open report. |
 | `POST /analyze` | Analyzes uploaded files (multipart: `folder`, `telemetry`, `scans`, `ioc_archive`, optional `internal_nets`, `skip_copies=1`, the `report_*` fields and `case` as above). |
 | `POST /browse` | Lists the subfolders of `path` for the in-page folder picker. |
@@ -50,15 +50,15 @@ CSRF token: a `csrf` form field, a `csrf` JSON field, or an `X-CSRF-Token` heade
 | `GET /runs/<id>/contacts/<token>/<host>` | One host's full Explorer lists (JSON `attackers`, `peers`) from the run's `normalized/explorer_contacts.parquet`. The token is made by this server and given to the Explorer page it sends (`<meta name="cts-contacts">`); it changes when the server restarts. |
 | `GET /runs/<id>/contacts/<token>/search/<query>` | Hosts whose full Explorer lists hold a matching address, for the Explorer's host search (JSON `hosts`: `[host, side, first matching address, matches]`, `more`). `<query>` is a full IP (exact match), the start of one, or an IPv4 range `a.b.c.d/n`; anything else gets 400. Same token as above. |
 | `GET /runs/<id>/radar-status` | Whether a Cloudflare Radar token is configured. |
-| `POST /runs/<id>/radar` | Looks up one matched IP or domain IOC on Cloudflare Radar (JSON `type`, `value`). |
+| `POST /runs/<id>/radar` | Looks up one matched IP or domain indicator on Cloudflare Radar (JSON `type`, `value`). |
 | `GET /metrics` | Metrics over the investigations: tiles and bar charts (query `period=7\|30\|90\|all`, default 30; optional `network` and `severity`). |
 | `GET /metrics.json` | The same figures as JSON (same query): `counts`, `medians` (seconds and number of cases), `benign_rate`, `weekly`, `backlog_age`, `close_by_severity`, `outcomes`, `networks`, `assignees`. |
 | `GET /compare` | The Compare reports page: saved runs to choose from, and earlier comparisons. |
 | `POST /compare` | Compares the ticked runs (multipart: `run_<id>=1` per run, optional `net_<id>` network names, `crosscheck=1`, `ioc_csv` files) and redirects to the result. |
 | `GET /compare/<time>/` | A saved comparison; `comparison.json`, `ioc_overlap.csv`, `vulnerability_overlap.csv`, and the all-networks Explorer `explorer.html` with its data `explorer.json` under it. |
-| `GET /observables` | Observables across cases: IOC matches, hosts with indicators, P1/P2 CVEs and pins, with their cases, first and last seen and count (query `q` searches values, case IDs and titles; `type` filters; `sort=cases\|last`). Also the watchlist. |
+| `GET /observables` | Observables across cases: indicator matches, hosts with behavior leads, P1/P2 CVEs and pins, with their cases, first and last seen and count (query `q` searches values, case IDs and titles; `type` filters; `sort=cases\|last`). Also the watchlist. |
 | `GET /observables.json` | The same, as JSON: `observables` (each with `type`, `value`, `cases` [`id`, `title`, `status`], `first_seen`, `last_seen`, `count`, `recurring`, `watched`) and `watchlist` (`type`, `indicator`, `source_url`). Takes the same query. |
-| `POST /observables/watch` | Adds an indicator to the watchlist (form: `type` one of `ip`, `domain`, `url`, `hash`, `cve`, `package`, or `host` as its address; `value`; optional `source_url`). `POST /observables/unwatch` takes it off (form: `type`, `value`). Every new case analysis reads the watchlist as an extra IOC list. |
+| `POST /observables/watch` | Adds an indicator to the watchlist (form: `type` one of `ip`, `domain`, `url`, `hash`, `cve`, `package`, or `host` as its address; `value`; optional `source_url`). `POST /observables/unwatch` takes it off (form: `type`, `value`). Every new case analysis reads the watchlist as an extra indicator list. |
 
 Cases are saved as `<data folder>/cases/<id>/case.json` plus an append-only `timeline.jsonl`; each
 analysis stays an ordinary run, and the case lists its run IDs. Closing a case saves its final report and exports
@@ -74,7 +74,7 @@ For a reopened report, a fixed list of raw-data files (`normalized/*`, `correlat
 the original report folder, and every page of that run is sent with a `sandbox` Content-Security-Policy,
 as is every comparison page.
 A second analysis while one is running is refused with a message rather than queued; so is a comparison
-that looks for IOCs again.
+that looks for indicators again.
 
 ## Analyze a folder
 

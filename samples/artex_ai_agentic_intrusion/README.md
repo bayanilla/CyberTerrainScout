@@ -41,7 +41,7 @@ Window: 2026-10-19 and 10-20 UTC.
    traffic. At 16:20 the agent leaves the lab, logs into the legacy sales API with its development
    credential and pages through the customer table until 17:08. The lab traffic is expected; the
    crm01 part is the incident.
-5. **IOC matches**: all five operator addresses and `webhook.site`. The User-Agents are not IOC types
+5. **Indicator matches**: all five operator addresses and `webhook.site`. The User-Agents are not indicator types
    Cyber Terrain Scout matches; find them in `http.log` (`grep -E 'norma/0.4|artex-enrich' http.log`).
 
 Things that look bad but were not used: Jenkins on ci01 (CVE-2024-23897) and the Tomcat CVE on the

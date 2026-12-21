@@ -5,7 +5,7 @@ Gootloader Saga Continues" (2024-02-26) against a fictional 120-host company, "r
 Times follow the report's relative timeline; the dates, hosts, users and every internal address are
 invented. Outside addresses are reserved documentation/benchmark ranges, except the three addresses the
 report publishes as indicators (the Gootloader server, the Cobalt Strike C2 and the SystemBC C2): those
-appear in the traffic so the bundled IOC list has something to match. Domains and file hashes are the
+appear in the traffic so the bundled indicator list has something to match. Domains and file hashes are the
 report's published indicators; which host received which beacon file is fictional.
 
   T0        hr-ws-07 searches for an employment agreement template, lands on an SEO-poisoned blog and

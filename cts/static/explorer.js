@@ -42,7 +42,7 @@ const CALM_ACCENT = {graphite: '#45b0c2', light: '#0f6f80', 'olive-drab': '#c2b5
 const CALM = themeName in CALM_ACCENT;   // no stars, haze or glow text
 document.documentElement.toggleAttribute('data-calm', CALM);
 const LIGHT = themeName === 'light';   // white canvas: dark labels, darker lines, no additive glow
-// Restrained themes keep colour for what needs attention (alerts, vulnerable paths, severity, IOCs); ordinary
+// Restrained themes keep colour for what needs attention (alerts, vulnerable paths, severity, indicators); ordinary
 // traffic, guides and labels go neutral. C() maps a default colour to its restrained counterpart.
 const CALM_MAP = {'#ff3b5c': '#e5534b', '#ff8a3d': '#d98845', '#ffd23f': '#c9a544', '#4dabf7': '#7c9fd4', '#8da2b5': '#8e8f8b',
   '#ffc857': '#8a8d91', '#b98cff': '#9088b0', '#8892a6': '#6f7276', '#5b6b82': '#55585c',
@@ -249,10 +249,10 @@ const clusters = overviewLayout();
 const links = D.links.map(([a, b, w]) => ({a: nodes.get(a), b: nodes.get(b), w})).filter(l => l.a && l.b);
 nodes.forEach(n => { n.x = n.ox * 1.8; n.y = n.oy * 1.8; n.tx = n.ox; n.ty = n.oy;
   n.z = -40 - hash01(n.id + '~') * 260; n.tz = n.oz; });
-// All-networks highlights: hosts with an IOC match or a vulnerability are drawn as usual and the rest
+// All-networks highlights: hosts with an indicator match or a vulnerability are drawn as usual and the rest
 // dimmed. What a host or an outside address shares with other reports is in its hover and host cards.
 const ITEMS = COMBINED ? COMBINED.items : [], REPS = COMBINED ? COMBINED.reports : [];
-// overview opacity of an internal host (an item it shares with other reports is an IOC or vulnerability too)
+// overview opacity of an internal host (an item it shares with other reports is an indicator or vulnerability too)
 const restAlpha = n => !COMBINED || n.d.sev || iocCounts[n.d.id] || (n.d.sh || []).length ? 1 : 0.3;
 if (COMBINED) nodes.forEach(n => { if (!n.ext && !n.domain) n.ta = restAlpha(n); });
 // the network and report a host on the all-networks map comes from
@@ -596,7 +596,7 @@ function focus(id, push = true, then) {
   const atk = F.attackers.slice(0, SIDE_MAX).map(extNode);
   arc(atk, -1);
   atk.forEach(n => { n.ta = 1; n.tr = n.small ? 3.5 : 5 + Math.min(7, Math.log2(1 + n.info.sessions + n.info.out_sessions + 3 * n.info.alerts)); keep.add(n.id); });
-  // DNS matches are source-linked IOCs without a corresponding outside IP node.
+  // DNS matches are source-linked indicators without a corresponding outside IP node.
   // Show them separately above the host; the dashed edge means an observed query, not an IP session.
   const domains = (D.ioc_matches || []).filter(item => item.type === 'domain' && item.hosts.includes(id)).slice(0, 8).map(domainNode);
   const domainCols = domains.length <= 4 ? 2 : 3;
@@ -832,7 +832,7 @@ function frame(now) {
 }
 // Names of the outside addresses on the 3D arc, busiest address first: left of the address, else right of
 // it, then over or under it, a row further out each time, wherever it covers neither the arc's title, a
-// name already placed, nor another named or IOC-ringed address. An address with no room anywhere shows
+// name already placed, nor another named or indicator-ringed address. An address with no room anywhere shows
 // its name only when hovered.
 let inetTitle = [];
 function arcLabels(on) {
@@ -1034,7 +1034,7 @@ function drawNode(n, T) {
       ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(x, y, r + 5, T % 7, T % 7 + 6.28); ctx.stroke(); ctx.setLineDash([]); }
   }
   ctx.shadowBlur = 0;
-  if (COMBINED && !n.ext && !n.domain && iocCounts[n.id]) {   // all-networks map: IOC hosts ringed teal
+  if (COMBINED && !n.ext && !n.domain && iocCounts[n.id]) {   // all-networks map: hosts with indicator matches ringed teal
     const gap = Math.max(1.5, Math.min(1, sc * 2.5) * 4);
     ctx.strokeStyle = C('#2ee6d6'); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, r + gap, 0, 7); ctx.stroke();
   }
@@ -1514,11 +1514,11 @@ function tip(n, x, y) {
         (beamDir(t) === 'both' && t[1] !== 'outbound' ? ` <span style="color:${RETURN}">+ host connected out</span>` : '')).join('<br>') +
       (more > 0 ? `<br><span class="m">+${more} more host(s)</span>` : '') +
       (callerOf(e.ip) ? `<br><span style="color:${callerOf(e.ip).flagged ? FLAG_COL : AWS_COL}">Called the AWS API ${callerOf(e.ip).events}×` + (callerOf(e.ip).flagged ? `, ${callerOf(e.ip).flagged} flagged` : '') + '</span>' : '') +
-      (iocIds.has('ip:' + e.ip) ? '<br><span style="color:' + C('#2ee6d6') + '">Click for IOC details</span>' : '<br><span class="m">Click to focus its top target</span>');
+      (iocIds.has('ip:' + e.ip) ? '<br><span style="color:' + C('#2ee6d6') + '">Click for indicator details</span>' : '<br><span class="m">Click to focus its top target</span>');
   } else if (n.domain) {
     const observed = n.info.observed && n.info.observed['dns event'];
-    h = `<b>${esc(n.d.id)}</b> <span class="m">domain IOC · ${observed ? 'observed DNS query' : 'observed domain match'}</span>` +
-      '<br>Exact IOC match. A DNS query alone does not prove a connection or compromise.' +
+    h = `<b>${esc(n.d.id)}</b> <span class="m">Indicator domain · ${observed ? 'observed DNS query' : 'observed domain match'}</span>` +
+      '<br>Exact indicator match. A DNS query alone does not prove a connection or compromise.' +
       '<br><span style="color:' + C('#2ee6d6') + '">Click for report overview</span>';
   } else if (n.ext) {
     const a = n.info;
@@ -1531,7 +1531,7 @@ function tip(n, x, y) {
       (a.signatures.length ? `<br><span class="m">${esc(a.signatures.join('; '))}</span>` : '') +
       (a.returned && a.dir === 'both' ? '<br><span style="color:' + C('#b98cff') + '">The host also connected out to this address (lead)</span>' : '') +
       (callerOf(a.ip) ? `<br><span style="color:${callerOf(a.ip).flagged ? FLAG_COL : AWS_COL}">Also called the AWS API ${callerOf(a.ip).events}×` + (callerOf(a.ip).flagged ? `, ${callerOf(a.ip).flagged} flagged` : '') + ` as ${esc(((callerOf(a.ip).identities || [])[0] || [''])[0])}</span>` : '') +
-      (iocIds.has('ip:' + a.ip) ? '<br><span style="color:' + C('#2ee6d6') + '">Click for IOC details</span>' : '');
+      (iocIds.has('ip:' + a.ip) ? '<br><span style="color:' + C('#2ee6d6') + '">Click for indicator details</span>' : '');
   } else {
     const d = n.d, info = state.mode === 'focus' && n.info && n.id !== state.focus ? n.info : null;
     h = `<b>${esc(d.name || shown(d.id))}</b>${d.name ? ` <span class="m">${esc(shown(d.id))}</span>` : ''}<br>` +
@@ -1544,7 +1544,7 @@ function tip(n, x, y) {
         `<br><span class="m">${esc(info.why.join('; '))}</span>` : '') +
       (COMBINED && (d.sh || []).length ? `<br>Also in other reports: ${d.sh.slice(0, 3).map(j => esc(ITEMS[j].label)).join(', ')}` +
         (d.sh.length > 3 ? ` and ${d.sh.length - 3} more` : '') : '') +
-      (COMBINED && iocCounts[d.id] ? `<br><span style="color:#2ee6d6">${iocCounts[d.id]} IOC match${iocCounts[d.id] === 1 ? '' : 'es'}</span>` : '') +
+      (COMBINED && iocCounts[d.id] ? `<br><span style="color:#2ee6d6">${iocCounts[d.id]} indicator match${iocCounts[d.id] === 1 ? '' : 'es'}</span>` : '') +
       (d.cloud ? `<br><span style="color:${d.cloud[1] ? FLAG_COL : AWS_COL}">AWS: ${d.cloud[0]} API call(s)${d.cloud[1] ? `, ${d.cloud[1]} flagged` : ''}</span>` : '') +
       (D.focus[n.id] && n.id !== state.focus ? '<br><span class="m">Click to focus</span>' : '');
   }
@@ -1806,7 +1806,7 @@ function renderRows(rows, q) {
   const rowHtml = id => {
     const d = nodes.get(id).d, F = D.focus[id];
     const iocCount = iocCounts[id] || 0;
-  const iocHint = iocCount ? `<span class="ioc-host-badge" title="${iocCount} exact IOC match${iocCount === 1 ? '' : 'es'}; review the source and traffic" aria-label="${iocCount} IOC match${iocCount === 1 ? '' : 'es'}">IOC ${iocCount}</span>` : '';
+  const iocHint = iocCount ? `<span class="ioc-host-badge" title="${iocCount} exact indicator match${iocCount === 1 ? '' : 'es'}; review the source and traffic" aria-label="${iocCount} indicator match${iocCount === 1 ? '' : 'es'}">Indicator ×${iocCount}</span>` : '';
     return `<div class="hrow${id === state.focus ? ' on' : ''}" role="listitem" tabindex="0" data-id="${esc(id)}">` +
       (telemetryOnly ? '' : `<span class="pill ${esc(d.pri)}">${esc(d.pri)}</span>`) + `<span class="nm">${esc(d.name ? d.name.split('.')[0] : shown(id))} ${iocHint}` +
       (d.cloud ? ` <span class="cloud-badge${d.cloud[1] ? ' flagged' : ''}" title="${d.cloud[0]} AWS API call(s)${d.cloud[1] ? `, ${d.cloud[1]} flagged` : ''}">API${d.cloud[1] ? ' ' + d.cloud[1] + ' FLAGGED' : ''}</span>` : '') +
@@ -1817,10 +1817,10 @@ function renderRows(rows, q) {
         `↔ ${h.k === 'atk' ? 'N/S' : 'E/W'} ${esc(h.ip)}${h.more ? ' +' + h.more : ''}</span>`)(trafficHit.get(id)) : '') + '</span>' +
       (d.ev ? `<span class="tag ${d.ev}">${d.ev === 'likely' ? 'LIKELY' : 'LEAD'}</span>` : '') + '</div>';
   };
-  if (!rows.length) { $('hostlist').innerHTML = `<div class="hrow">${iocOnly ? 'No IOC hosts match' : 'No host matches'}</div>`; return; }
+  if (!rows.length) { $('hostlist').innerHTML = `<div class="hrow">${iocOnly ? 'No host with an indicator match' : 'No host matches'}</div>`; return; }
   if (!groupByNet) { $('hostlist').innerHTML = rows.map(rowHtml).join(''); return; }
   // one collapsible group per subnet (per network on the all-networks map), riskiest first (likely
-  // compromises, then P1 hosts, IOC hosts, size); hosts inside keep the priority order; a search or a
+  // compromises, then P1 hosts, hosts with indicator matches, size); hosts inside keep the priority order; a search or a
   // filter opens every group that still has a match
   const groups = new Map();
   rows.forEach(id => { const k = groupOf(id); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(id); });
@@ -1841,7 +1841,7 @@ function renderRows(rows, q) {
       `<span class="hgcount">${nHosts(ids.length)}` +
       (!COMBINED && PROBED[k] ? ` · <span title="Addresses in this subnet that were probed and never answered; not counted as hosts">${PROBED[k]} probed, no answer</span>` : '') +
       (!telemetryOnly && p1 ? ` · <b class="p1">${p1} P1</b>` : '') + (likely ? ` · <b class="lk">${likely} likely</b>` : '') +
-      (ioc ? ` · <b class="ioc">${ioc} IOC</b>` : '') + `</span></div>` +
+      (ioc ? ` · <b class="ioc">${ioc} with indicator matches</b>` : '') + `</span></div>` +
       (open ? `<div role="list">${ids.map(rowHtml).join('')}</div>` : '') + '</div>';
   }).join('') + (() => {
     // ranges where nothing answered at all have no hosts to list; say they were probed
@@ -1939,7 +1939,7 @@ const iocHostTotal = Object.values(iocCounts).filter(count => count > 0).length;
 if (iocHostTotal) {
   $('ioc-filter').hidden = false;
   $('ioc-host-count').textContent = `(${iocHostTotal})`;
-  $('ioc-filter').title = 'Show only hosts with exact IOC matches';
+  $('ioc-filter').title = 'Show only hosts with exact indicator matches';
   $('ioc-filter').addEventListener('click', () => {
     iocOnly = !iocOnly;
     $('ioc-filter').setAttribute('aria-pressed', String(iocOnly));
@@ -1955,12 +1955,12 @@ function ownLink(id, text) {
 const repName = r => { const c = COMBINED.compared[r]; return c ? c.name + (netKey(c.network) === netKey(c.name) ? '' : ` (${c.network})`) : '?'; };
 const itemTag = it => it.k === 'ioc' ? `<span class="sh-kind">${esc(it.type.toUpperCase())}</span>` :
   `<span class="sh-sev sev-${esc(it.sev)}">${esc(it.sev)}</span>`;
-// the host card's list of its IOCs and vulnerabilities that other reports have too
+// the host card's list of its indicators and vulnerabilities that other reports have too
 function sharedSection(id, d) {
   const R = repOf(d), js = d.sh || [];
   const own = R && R.href ? `<p class="own">${ownLink(id, `Open in ${R.name}'s own Explorer`)}</p>` : '';
   if (!js.length) return own;
-  return own + `<h3>Seen in other reports</h3><p class="onward-note">IOCs and vulnerabilities of this host that the comparison found in other reports too.</p>` +
+  return own + `<h3>Seen in other reports</h3><p class="onward-note">Indicators and vulnerabilities of this host that the comparison found in other reports too.</p>` +
     js.map(j => {
       const it = ITEMS[j], others = it.seen.filter(x => x[0] !== R.r);
       return `<div class="fd shared-fd">${itemTag(it)} <span class="sh-name">${esc(it.label)}</span>` +
@@ -2158,12 +2158,12 @@ function renderPanel(id) {
     otExamples(F.ot_events, F.ot_events_total) +
     `<h3>Vulnerabilities</h3>${telemetryOnly || (COMBINED && repOf(d).telemetry_only) ? '<div class="fd">No vulnerability data available; status unknown.</div>' : fds || '<div class="fd">None at the configured severity.</div>'}` +
     (D.ioc_matches && D.ioc_matches.some(item => item.hosts.includes(id))
-      ? `<h3>IOC matches</h3><div class="note">Exact IOC matches are leads for review.</div>` +
+      ? `<h3>Indicator matches</h3><div class="note">Exact indicator matches are leads for review.</div>` +
         D.ioc_matches.filter(item => item.hosts.includes(id)).map(item =>
           `<div class="fd">${iocButton(item.type, item.value)} <span class="meta">${esc(item.type)} · ${item.articles.length} source link(s)</span> · ${iocButton(item.type, item.value, 'View details')}</div>`).join('')
       : '') +
     `<div class="note">This view shows observed traffic to and from the host: outside addresses on the left, internal hosts on the right. Outside contact alone is not proof of compromise. ` +
-    (telemetryOnly ? 'Vulnerability status is unknown. Review alerts and IOC matches as leads; only host evidence confirms a compromise.' :
+    (telemetryOnly ? 'Vulnerability status is unknown. Review alerts and indicator matches as leads; only host evidence confirms a compromise.' :
     `Likelihood is an estimate from observed sessions, the ports in use and the scanner's findings on each peer. Use it to decide where to look first; only host evidence confirms a compromise. Click a row for the reasons.`) + '</div>';
   p.hidden = false; p.scrollTop = 0;
   renderIpList('atk'); renderIpList('peer');
@@ -2247,11 +2247,11 @@ if (CLOUD && CLOUD.standins) {
 if (COMBINED) {
   ABOUT.flat = 'Each dashed ring is one compared report\'s network, its subnets and hosts drawn as in its own Explorer; ' +
     'reports from the same network sit together inside a solid ring with the network\'s name. ' +
-    'Hosts with no IOC match or vulnerability are dim and a <b>teal ring</b> marks an IOC match. ' +
+    'Hosts with no indicator match or vulnerability are dim and a <b>teal ring</b> marks an indicator match. ' +
     '<b>Hover</b> a host to see what it shares with the other reports.';
   ABOUT['3d'] = 'Each dashed ring is one compared report\'s network: platforms are its subnets and pillars its hosts. ' +
     'Reports from the same network sit together inside a solid ring with the network\'s name. ' +
-    'Dim hosts have no IOC match or vulnerability. Outside addresses on the arc beam down to every network they reached: ' +
+    'Dim hosts have no indicator match or vulnerability. Outside addresses on the arc beam down to every network they reached: ' +
     '<b>hover</b> one, or a host, to see what it shares with the other reports.';
 }
 function aboutKey() { return state.mode === 'focus' ? 'focus:' + state.focus : R3 ? '3d' : 'flat'; }
@@ -2316,14 +2316,14 @@ $('legend').innerHTML =
   `<span class="only3d"><i style="background:${C('#6ea8ff')}"></i><i style="background:${C('#ff8a3d')};width:12px"></i>Traffic between subnets (orange: mostly admin protocols)</span>` +
   `<span class="only3d"><i style="background:${C('#ff2e88')}"></i><i style="background:${C('#ffb020')};width:12px"></i>Risky host paths: admin protocol into P1 or flagged host / either one</span>` +
   (NETS.some(n => n.cloud) ? `<span><i style="background:repeating-linear-gradient(90deg,${CLOUD_COL} 0 6px,transparent 6px 9px)"></i>${CALM ? '' : '☁ '}Cloud network (from the network map)</span>` : '') +
-  (COMBINED ? `<span><span class="sw" style="background:transparent;border:2px solid ${C('#2ee6d6')}"></span>Host with an IOC match</span>` +
-    `<span><i style="background:repeating-linear-gradient(90deg,${C('#78aaff')} 0 8px,transparent 8px 12px)"></i>One report's network · dim hosts: no IOC or vulnerability</span>` : '') +
+  (COMBINED ? `<span><span class="sw" style="background:transparent;border:2px solid ${C('#2ee6d6')}"></span>Host with an indicator match</span>` +
+    `<span><i style="background:repeating-linear-gradient(90deg,${C('#78aaff')} 0 8px,transparent 8px 12px)"></i>One report's network · dim hosts: no indicator or vulnerability</span>` : '') +
   `<span><i style="background:${KIND.alert}"></i>IPS alert, not blocked</span>` +
   (telemetryOnly ? '' : `<span><i style="background:${KIND.vuln}"></i>Reached a vulnerable service</span>`) +
   `<span><i style="background:${KIND.reached}"></i>Reached the host</span>` +
   `<span><i style="background:repeating-linear-gradient(90deg,${C('#5b6b82')} 0 5px,transparent 5px 9px)"></i>Blocked or failed, no session</span>` +
   `<span><i style="background:${RETURN}"></i>Host connected out</span>` +
-  `<span><span class="sw" style="background:transparent;border:2px solid ${C('#2ee6d6')}"></span>Click outlined IP or domain IOC for report overview</span>` +
+  `<span><span class="sw" style="background:transparent;border:2px solid ${C('#2ee6d6')}"></span>Click outlined IP or domain indicator for report overview</span>` +
   (telemetryOnly ? '' : `<span><i style="background:${BAND.High}"></i><i style="background:${BAND.Medium};width:12px"></i><i style="background:${BAND.Low};width:12px"></i>Blast-radius likelihood high / medium / low</span>` +
   `<span><span class="sw" style="background:${SEV.Critical}"></span>Critical <span class="sw" style="background:${SEV.High}"></span>High <span class="sw" style="background:${SEV.Medium}"></span>Medium <span class="sw" style="background:${SEV.Low}"></span>Low</span>`) +
   `<span class="cal">${telemetryOnly ? 'No vulnerability data; status unknown' : 'Leads and estimates, not confirmed compromise'}</span>`;
@@ -2336,7 +2336,7 @@ if (CALM) $('legend').innerHTML =
   (telemetryOnly ? '' : `<span class="only3d"><i style="background:${BAND.High}"></i>Admin path into a P1 or flagged host</span>`) +
   `<span><i style="background:${RETURN}"></i>Host connected out</span>` +
   `<span><i style="background:repeating-linear-gradient(90deg,${KIND.blocked} 0 5px,transparent 5px 9px)"></i>Blocked or failed</span>` +
-  `<span><span class="sw" style="background:transparent;border:2px solid ${C('#2ee6d6')}"></span>IOC match</span>` +
+  `<span><span class="sw" style="background:transparent;border:2px solid ${C('#2ee6d6')}"></span>Indicator match</span>` +
   (NETS.some(n => n.cloud) ? `<span><i style="background:repeating-linear-gradient(90deg,${CLOUD_COL} 0 6px,transparent 6px 9px)"></i>Cloud network</span>` : '') +
   (telemetryOnly ? '' : `<span><span class="sw" style="background:${SEV.Critical}"></span>Critical <span class="sw" style="background:${SEV.High}"></span>High <span class="sw" style="background:${SEV.Medium}"></span>Medium <span class="sw" style="background:${SEV.Low}"></span>Low</span>`) +
   `<span class="cal">${telemetryOnly ? 'No vulnerability data; status unknown' : 'Leads and estimates, not confirmed compromise'}</span>`;
@@ -2346,7 +2346,7 @@ if (COMBINED) {
   const nI = ITEMS.filter(it => it.k === 'ioc').length, nV = ITEMS.length - nI, C = COMBINED;
   $('subtitle').textContent = `${REPS.length} reports · ${C.networks} network${C.networks === 1 ? '' : 's'} · ` +
     `${C.drawn.toLocaleString()}${C.drawn < C.hosts ? ' of ' + C.hosts.toLocaleString() : ''} hosts · ` +
-    `${nI} shared IOC${nI === 1 ? '' : 's'} · ${nV} shared vulnerabilit${nV === 1 ? 'y' : 'ies'}` +
+    `${nI} shared indicator${nI === 1 ? '' : 's'} · ${nV} shared vulnerabilit${nV === 1 ? 'y' : 'ies'}` +
     (w[0] ? ` · ${w[0].slice(0, 10)} → ${(w[1] || '').slice(0, 10)}` : '');
 } else if (CLOUD && CLOUD.standins) {
   $('subtitle').textContent = `CloudTrail only · ${CLOUD.events.toLocaleString()} API calls · ${awsFlagged} flagged · ${c.hosts} identities and resources` +

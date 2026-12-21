@@ -101,7 +101,7 @@ class MdeReaderTest(unittest.TestCase):
         net = next(e for e in events if e.stream == "mde_network" and e.dst_ip == "198.51.100.77")
         self.assertEqual(net.fields["process"], "powershell.exe")
         self.assertEqual(net.fields["user"], "corp\\mkovac")
-        self.assertEqual(net.fields["domain"], "cdn-sync.example.net")       # matched against IOC domains
+        self.assertEqual(net.fields["domain"], "cdn-sync.example.net")       # matched against indicator domains
         self.assertEqual(net.fields["action"], "ConnectionSuccess")          # the joined row's outcome
         insp = next(e for e in events if e.stream == "mde_inspected")
         self.assertEqual(insp.fields["additional"]["uri"], "/api/check")

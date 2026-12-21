@@ -4,7 +4,7 @@ In this order:
 
 1. a column mapping the analyst approved for this file's layout (cts/mappings.py);
 2. a delimited file whose header names the source and destination columns (NetFlow/nfdump CSV,
-   SIEM exports, etc.), read as before, plus any domain, URL or hash column for IOC matching;
+   SIEM exports, etc.), read as before, plus any domain, URL or hash column for indicator matching;
 3. a mapping worked out from the file itself (parsers/layout.py: JSON lines, key=value such as
    CEF/LEEF/FortiGate, tables with odd or no headers). It is used straight away and flagged as a
    guess in the report, so the analyst can approve or correct it for later files.
@@ -105,7 +105,7 @@ def _by_header(path: str, stats: ParseStats):
         reader = csv.reader(fh, dialect)
         header = [norm_header(h) for h in next(reader, [])]
         idx = _header_index(header)
-        # domain, URL and hash columns, by name, so IOC matching sees them too
+        # domain, URL and hash columns, by name, so indicator matching sees them too
         marks = {f: i for f, i in layout._by_name(header).items()
                  if f in layout.INDICATORS and i not in idx.values()}
         if "src_ip" not in idx or "dst_ip" not in idx:

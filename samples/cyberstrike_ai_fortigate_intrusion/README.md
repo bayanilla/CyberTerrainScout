@@ -42,7 +42,7 @@ Window: 2026-11-02 and 11-03 UTC.
    From 10:02 web01 calls `212.11.64.250:8443` every **5.0 seconds with no jitter** until 16:00,
    reaches sql01, dc01 and fs01 for the first time, and the beacon comes back at 06:00 on day 2
    for two hours (the `SystemUpdate` scheduled task).
-5. **IOC matches**: all four addresses and both Veeam CVEs on backup01.
+5. **Indicator matches**: all four addresses and both Veeam CVEs on backup01.
 
 ## What is real and what is invented
 

@@ -1,4 +1,4 @@
-// Upload page: send the report details and the Options (internal networks, IOC CSV, skip copies)
+// Upload page: send the report details and the Options (internal networks, indicator list, skip copies)
 // with whichever form is submitted, and relabel the folder
 // form's button "Open report" when the folder is a completed report's output folder, or "Analyze N
 // sites and compare" when it has a sites list (sites.csv).

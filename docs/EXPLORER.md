@@ -17,10 +17,10 @@ The view switcher offers:
   and second pivot). **Simulate fix** shows how much path risk fixing or isolating one host would
   remove; nothing on the network changes.
 - **Timeline** (the I key, or `explorer.html#timeline`), a tunnel through time where every flow is a
-  chord at the moment it happened, with alerts as rings and IOC lookups as dots.
+  chord at the moment it happened, with alerts as rings and indicator lookups as dots.
 - **Investigate** (the N key, **Investigate from here** on a host's panel, or
   `explorer.html#investigate=10.0.1.10`), an investigation graph that grows outward from one lead.
-  Each entity (host, outside address, service, finding, CVE, IPS alert, IOC domain, source article,
+  Each entity (host, outside address, service, finding, CVE, IPS alert, indicator domain, source article,
   subnet) is an icon and each arrow says how two are connected, such as "IPS alert :443" or "tracked
   as". Click an entity for its properties and the pivots it offers (who reached this host, the hosts
   with this CVE, where an alert came from); double-click runs its next pivot. Pivots are checkboxes:
@@ -35,8 +35,8 @@ The view switcher offers:
 
 Opened through Cyber Terrain Scout for an analysis that belongs to an open investigation, the Explorer can keep
 leads on the case. **Pin to case** is on a host's panel and on the selected entity in Investigate
-(an outside address, IOC domain, source article, CVE, IPS alert with the first time it was seen, AWS
-identity or access key, flagged AWS call). In the Timeline, clicking an alert, an IOC lookup or a
+(an outside address, indicator domain, source article, CVE, IPS alert with the first time it was seen, AWS
+identity or access key, flagged AWS call). In the Timeline, clicking an alert, an indicator lookup or a
 flagged AWS call offers to pin it with its time, so it goes on the case's incident timeline. Each pin
 asks for an optional reason and says "Pinned to VS-2026-001" when it is kept. Flows are drawn as
 lines and can't be pinned one by one. The file opened from disk, a reopened report and a closed case

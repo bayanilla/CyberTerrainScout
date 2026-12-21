@@ -57,10 +57,10 @@ Folder path, Browse, upload, or command line
 | `cts/resources.py` | DuckDB memory, thread and spill sizing; one-job-at-a-time slot; limit-hit messages |
 | `cts/parsers/cloudtrail.py`, `cloudtrail.py` | AWS CloudTrail: reading S3, JSON and console exports into `cloud_events`; the risky-call rules, callers tied to hosts and flow logs, the Explorer's AWS account node and the CloudTrail-only identity view, the report section |
 | `cts/parsers/linux.py`, `linux_syscalls.py`, `linuxlogs.py`, `linux_logs_guide.md` | Linux syslog, journal and audit logs: reading lines and audit records into `host_events`; login/sudo/su/account events; the `normalized/linux_*.parquet` tables, their links to hosts and flows, the column guide and the report section |
-| `cts/correlate.py` | Exposure, blast radius, indicator grading, scoring weights and coverage |
+| `cts/correlate.py` | Exposure, blast radius, behavior-lead grading, scoring weights and coverage |
 | `cts/netmap.py` | Optional network map parsing and on-prem/cloud labeling |
 | `cts/scanners.py` | Scanner detection from traffic, the optional `known_scanners.csv`, the one-way sensor check |
-| `cts/ioc_archive.py`, `article_preview.py`, `article_brief.py` | IOC CSV matching, source previews, optional OpenAI article briefs |
+| `cts/ioc_archive.py`, `article_preview.py`, `article_brief.py` | Indicator list matching, source previews, optional OpenAI article briefs |
 | `cts/results_schema.py` | The declared shape of `results.json` (published as `docs/results.schema.json`); fresh and reopened reports are checked against it |
 | `cts/report.py`, `diagram.py`, `visual.py`, `explore.py` | Report shape and wording, themes, the hostile activity diagram, Explorer data |
 | `cts/static/` | Explorer, 3D, Attack paths, Timeline and Investigate views (three.js bundled) |
@@ -69,8 +69,8 @@ Folder path, Browse, upload, or command line
 | `cts/branding.py` | Analyst name prefix and logo, logo validation |
 | `cts/web/handler.py`, `routes.py`, `multipart.py` | Loopback HTTP server: Host/Origin/CSRF checks, security headers and streamed uploads in one request handler; a route table sends each path to the page module that serves it |
 | `cts/web/` page modules | `upload.py` (Analyze), `folders.py` (Browse and folder paths), `runs.py` (results pages, Security Assistant, briefs, Radar), `settings.py`, `branding_page.py`, `compare_page.py` |
-| `cts/compare.py` | Compare reports: counts per report and network from saved `results.json` files; looks for IOCs again in saved normalized data with the analysis' matcher |
-| `cts/combine.py` | All networks on one Explorer map: merges the compared reports' saved Explorer data, one island per report, with the IOCs and vulnerabilities each host shares with other reports |
+| `cts/compare.py` | Compare reports: counts per report and network from saved `results.json` files; looks for indicators again in saved normalized data with the analysis' matcher |
+| `cts/combine.py` | All networks on one Explorer map: merges the compared reports' saved Explorer data, one island per report, with the indicators and vulnerabilities each host shares with other reports |
 | `cts/sites.py` | A folder with a `sites.csv`: reads the list, analyzes each site into its own named report, then saves a comparison of them |
 | `cts/errors.py` | `UserError`: a problem the person can fix, whose message is shown. Any other exception is a bug: the page says the step failed and the traceback goes to the server console |
 | `cts/pipeline.py`, `cli.py` | Orchestration and the `cts` command line |
@@ -204,7 +204,7 @@ cp .env.example .env          # set CTS_DATA, CTS_RUNS, and CTS_OFFLINE=1
 docker compose up -d --no-build
 ```
 
-The container needs no internet to run. `CTS_OFFLINE=1` stops IOC article previews; also keep
+The container needs no internet to run. `CTS_OFFLINE=1` stops article previews for indicator matches; also keep
 the Security Assistant on the built-in offline provider (or a model on your own network via
 `local`) and leave `CLOUDFLARE_RADAR_API_TOKEN` unset. See
 [outbound network use](METHODS.md#privacy-and-outbound-network-use).
@@ -238,12 +238,12 @@ the Security Assistant on the built-in offline provider (or a model on your own 
 
 Malformed rows are dropped and counted, not silently fixed; the technical report shows per-input
 counts. A capture Zeek can't read, or a Filebeat row from another module, is reported and skipped
-while the run continues. Indicator grading never upgrades a lead to likely exploitation without an
+while the run continues. Behavior-lead grading never upgrades a lead to likely exploitation without an
 unblocked alert, and reports never state a compromise as confirmed.
 
 Each run lives in its own folder (`cts_runs/<id>/` on the upload page) with its inputs and
 reports, kept until you delete it. Temporary Parquet, DuckDB and Zeek files are deleted when the run
-ends. Standalone HTML embeds the branding, theme and IOC overviews it was made with, so pages made
+ends. Standalone HTML embeds the branding, theme and indicator overviews it was made with, so pages made
 before a branding change keep their branding.
 
 In a case, every file an analysis reads is hashed (SHA-256, size, modified time) before it is read,
@@ -256,9 +256,9 @@ Tradeoff: there is no database of past runs, no multi-user store and no crash re
 stops partway is started again. Shared deployment needs a separate security design.
 
 **Comparing reports** works on the saved report folders themselves rather than a database:
-`results.json` gives each report's vulnerabilities and IOC matches, and the `normalized/` files
-are searched again for IOCs with the same matcher the analysis uses (`ioc_archive.Matcher`), so a
-re-hunt of a report's own IOC CSV finds what its analysis found. The upload page keeps a small
+`results.json` gives each report's vulnerabilities and indicator matches, and the `normalized/` files
+are searched again for indicators with the same matcher the analysis uses (`ioc_archive.Matcher`), so a
+re-hunt of a report's own indicator list finds what its analysis found. The upload page keeps a small
 summary cache (`comparisons/index.json`, checked against each `results.json`'s size and time) so
 listing many reports doesn't reread them. A comparison page shows text from the reports, some of
 which may be reopened from folders the server doesn't control, so it is served sandboxed like a

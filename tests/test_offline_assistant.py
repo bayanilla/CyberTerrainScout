@@ -48,7 +48,7 @@ class OfflineAssistantTests(unittest.TestCase):
     def test_follow_up_reuses_the_last_host(self):
         history = [{"role": "user", "content": "Why is web01 a P1?"}, {"role": "assistant", "content": "…"}]
         self.assertIn("## web01.corp.example", oa.answer(self.res, "how do I check it in Zeek?", history))
-        self.assertNotIn("## web01.corp.example", oa.answer(self.res, "which IOCs matched", history))
+        self.assertNotIn("## web01.corp.example", oa.answer(self.res, "which indicators matched", history))
 
     def test_cve_external_ip_and_topics(self):
         self.assertIn("web01.corp.example (10.10.1.10) | P1", oa.answer(self.res, "Which hosts have CVE-2021-41773?"))

@@ -217,7 +217,7 @@ border-radius:6px;padding:5px 10px;cursor:pointer}
 <li><strong>Exploit</strong>: 1.0 if a public exploit exists (1.1 if in Metasploit/CANVAS/Core), otherwise 0.65.</li>
 <li><strong>Exposure</strong> (from telemetry): 1.0 service reached from the internet; 0.85 reached internally by 5+ hosts; 0.75 reached internally; 0.45 attempts only; 0.35 blocked by firewall or refused by the host; 0.3 service not observed in use; 0.5 host absent from telemetry (unknown). Host-level findings (port 0, e.g. missing patches or client software) use 0.7 / 0.5 / 0.35 for internet-facing / active / quiet hosts.</li>
 <li><strong>Blast radius</strong>: 1.0 to 1.5 from the number of internal hosts this host has completed sessions with (walked 2 hops), how many of those carry High/Critical findings, and use of lateral-movement protocols (SMB, RDP, SSH, WinRM, database ports).</li>
-<li><strong>Indicators</strong> are leads, not proof. <em>Lead</em>: the host connects back to an outside address that reached the vulnerable service; new lateral connections or &gt;20 MB uploaded to the internet after that contact; an IPS/IDS alert on the service that was not blocked; a flagged host newly connecting to this vulnerable service. <em>Corroborated</em>: an unblocked IPS/IDS alert on the service plus post-contact behaviour from the host. Confirming a compromise still needs host evidence (EDR, logs, forensics), which this tool does not see.</li>
+<li><strong>Behavior leads</strong> are not proof. <em>Lead</em>: the host connects back to an outside address that reached the vulnerable service; new lateral connections or &gt;20 MB uploaded to the internet after that contact; an IPS/IDS alert on the service that was not blocked; a flagged host newly connecting to this vulnerable service. <em>Corroborated</em>: an unblocked IPS/IDS alert on the service plus post-contact behaviour from the host. Confirming a compromise still needs host evidence (EDR, logs, forensics), which this tool does not see.</li>
 <li><strong>Priority</strong>: P1 score &gt;= 75 or corroborated evidence; P2 &gt;= 50 or any lead; P3 &gt;= 25; P4 below.</li>
 </ul>
 <h2>3. Prioritized findings</h2>
@@ -419,7 +419,7 @@ border-radius:6px;padding:5px 10px;cursor:pointer}
 <li>Seen in telemetry: yes (249 inbound, 165 outbound sessions)</li>
 <li>Internet-exposed vulnerable service: yes</li>
 </ul>
-<p><strong>Exploitation indicators</strong> (leads unless marked corroborated)</p>
+<p><strong>Behavior leads</strong> (leads unless marked corroborated)</p>
 <ul>
 <li><span class="ev ev-lead">Lead, not confirmed</span> IPS/IDS alerted 1 time(s) on traffic to this service and did not block it: Apache HTTP Server Path Traversal Vulnerability CVE-2021-41773(91694) (from 203.0.113.45), matching CVE-2021-41773. An alert shows an attempt, not that it succeeded.</li>
 <li><span class="ev ev-lead">Lead, not confirmed</span> 10.10.1.10 opened 2 outbound connection(s) to 203.0.113.45 (port 443, 4444) after 203.0.113.45 connected to the vulnerable service. This is consistent with an exploit callback, but on its own it can also be legitimate traffic; confirm with IPS/threat logs, payload or application logs, or host evidence.</li>
@@ -479,7 +479,7 @@ border-radius:6px;padding:5px 10px;cursor:pointer}
 <li>Seen in telemetry: yes (106 inbound, 105 outbound sessions)</li>
 <li>Internet-exposed vulnerable service: yes</li>
 </ul>
-<p><strong>Exploitation indicators</strong> (leads unless marked corroborated)</p>
+<p><strong>Behavior leads</strong> (leads unless marked corroborated)</p>
 <ul>
 <li><span class="ev ev-lead">Lead, not confirmed</span> IPS/IDS alerted 1 time(s) on traffic to this service and did not block it: Intel::Notice - Synthetic StyleSmuggler exploitation alert on the web service (from 209.73.130.148). An alert shows an attempt, not that it succeeded.</li>
 <li><span class="ev ev-lead">Lead, not confirmed</span> 10.10.1.11 sent 24.8 MB to external address 99.84.67.186 after the flagged inbound contact at 2026-10-17T08:00:00Z.</li>
@@ -811,7 +811,7 @@ border-radius:6px;padding:5px 10px;cursor:pointer}
 <li>Seen in telemetry: yes (92 inbound, 0 outbound sessions)</li>
 <li>Internet-exposed vulnerable service: no</li>
 </ul>
-<p><strong>Exploitation indicators</strong> (leads unless marked corroborated)</p>
+<p><strong>Behavior leads</strong> (leads unless marked corroborated)</p>
 <ul>
 <li><span class="ev ev-lead">Lead, not confirmed</span> 10.10.1.10, which is flagged for investigation, newly connected to this vulnerable service at 2026-10-16T04:08:00Z. Check this host for signs of lateral movement.</li>
 </ul>
@@ -856,7 +856,7 @@ border-radius:6px;padding:5px 10px;cursor:pointer}
 <li>Seen in telemetry: yes (533 inbound, 0 outbound sessions)</li>
 <li>Internet-exposed vulnerable service: no</li>
 </ul>
-<p><strong>Exploitation indicators</strong> (leads unless marked corroborated)</p>
+<p><strong>Behavior leads</strong> (leads unless marked corroborated)</p>
 <ul>
 <li><span class="ev ev-lead">Lead, not confirmed</span> 10.10.1.10, which is flagged for investigation, newly connected to this vulnerable service at 2026-10-16T04:07:00Z. Check this host for signs of lateral movement.</li>
 </ul>
@@ -17349,8 +17349,8 @@ border-radius:6px;padding:5px 10px;cursor:pointer}
 <li><code>normalized/zeek_events.jsonl</code>: other Zeek streams with stream identity and source fields</li>
 <li><code>normalized/ot_events.jsonl</code>: industrial protocol records with operation and message direction</li>
 </ul>
-<h2>IOC matches</h2>
-<p>Exact matches to the imported IOC CSV are leads for review, not proof of malicious activity.</p>
+<h2>Indicator matches</h2>
+<p>Exact matches to the imported indicator list are leads for review, not proof of malicious activity.</p>
 <table><thead><tr><th>Indicator</th><th>Type</th><th>Related hosts</th><th>Observed in</th><th>Sources</th></tr></thead><tbody><tr><td><button type="button" class="ioc-link" data-ioc-key="domain:247.cdnflare.xyz">247.cdnflare.xyz</button></td><td>domain</td><td>10.10.1.11</td><td>1 dns event</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="domain:adsaw.cfd">adsaw.cfd</button></td><td>domain</td><td>10.10.2.25</td><td>1 dns event</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="domain:adswre.cfd">adswre.cfd</button></td><td>domain</td><td>10.10.2.25</td><td>1 dns event</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="domain:beraskencur.site">beraskencur.site</button></td><td>domain</td><td>10.10.2.42</td><td>1 dns event</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="domain:bunstar.harej.si">bunstar.harej.si</button></td><td>domain</td><td>10.10.2.25</td><td>1 dns event</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="domain:byveo.org">byveo.org</button></td><td>domain</td><td>10.10.3.48</td><td>1 dns event</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="domain:checkout-cdn.com">checkout-cdn.com</button></td><td>domain</td><td>10.10.1.11</td><td>1 dns event</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="domain:groy.cc">groy.cc</button></td><td>domain</td><td>10.10.3.48</td><td>1 dns event</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="domain:magento.ink">magento.ink</button></td><td>domain</td><td>10.10.2.42</td><td>1 dns event</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="domain:microsoft-flash.com">microsoft-flash.com</button></td><td>domain</td><td>10.10.3.49</td><td>1 dns event</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="domain:my-662ylt3w.pages.dev">my-662ylt3w.pages.dev</button></td><td>domain</td><td>10.10.3.49</td><td>1 dns event</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="domain:ntp.timesync.to">ntp.timesync.to</button></td><td>domain</td><td>10.10.1.11</td><td>1 dns event</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="domain:secure-dns-hub.com">secure-dns-hub.com</button></td><td>domain</td><td>10.10.3.48</td><td>1 dns event</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="domain:solidmonpe.com">solidmonpe.com</button></td><td>domain</td><td>10.10.2.42</td><td>1 dns event</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="domain:trews.cfd">trews.cfd</button></td><td>domain</td><td>10.10.2.25</td><td>1 dns event</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="domain:wps-cn.com">wps-cn.com</button></td><td>domain</td><td>10.10.3.49</td><td>1 dns event</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="ip:103.160.59.97">103.160.59.97</button></td><td>ip</td><td>10.10.3.48</td><td>2 line(s) in flows.csv, 2 network session</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="ip:103.245.231.248">103.245.231.248</button></td><td>ip</td><td>10.10.3.48</td><td>1 line(s) in flows.csv, 1 network session</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="ip:103.27.110.220">103.27.110.220</button></td><td>ip</td><td>10.10.3.49</td><td>1 line(s) in flows.csv, 1 network session</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="ip:104.194.158.65">104.194.158.65</button></td><td>ip</td><td>10.10.2.42</td><td>2 line(s) in flows.csv, 2 network session</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="ip:104.248.131.53">104.248.131.53</button></td><td>ip</td><td>10.10.2.42</td><td>1 line(s) in flows.csv, 1 network session</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="ip:109.224.53.140">109.224.53.140</button></td><td>ip</td><td>10.10.2.42</td><td>1 line(s) in flows.csv, 1 network session</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="ip:138.68.244.146">138.68.244.146</button></td><td>ip</td><td>10.10.2.42</td><td>1 line(s) in flows.csv, 1 network session</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="ip:185.157.160.251">185.157.160.251</button></td><td>ip</td><td>10.10.1.11</td><td>2 line(s) in flows.csv, 2 network session</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="ip:2.57.241.246">2.57.241.246</button></td><td>ip</td><td>10.10.3.48</td><td>1 line(s) in flows.csv, 1 network session</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="ip:209.141.43.95">209.141.43.95</button></td><td>ip</td><td>10.10.1.11</td><td>1 line(s) in flows.csv, 1 network session</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="ip:209.73.130.148">209.73.130.148</button></td><td>ip</td><td>10.10.1.11</td><td>1 IDS/IPS alert, 2 line(s) in flows.csv, 1 line(s) in notice.log, 2 network session</td><td>1 source link(s)</td></tr><tr><td><button type="button" class="ioc-link" data-ioc-key="ip:99.84.67.186">99.84.67.186</button></td><td>ip</td><td>10.10.1.11</td><td>3 line(s) in flows.csv, 3 network session</td><td>1 source link(s)</td></tr></tbody></table><script>
 (function(){
 const table=document.querySelector('table.findings');
@@ -17480,7 +17480,7 @@ window.addEventListener('beforeprint',()=>document.querySelectorAll('details').f
     heading.textContent = item.type.toUpperCase() + ' · ' + item.value;
     body.append(heading);
     const note = document.createElement('p');
-    note.textContent = 'Exact IOC match. Review the source and surrounding telemetry before drawing a conclusion.';
+    note.textContent = 'Exact indicator match. Review the source and surrounding telemetry before drawing a conclusion.';
     body.append(note);
     const context = document.createElement('p');
     context.textContent = 'Observed in: ' + Object.entries(item.observed).map(([k,v]) => v + ' ' + k).join(', ')
@@ -17535,7 +17535,7 @@ window.addEventListener('beforeprint',()=>document.querySelectorAll('details').f
         }
         card.append(more);
         const caution = document.createElement('small');
-        caution.textContent = 'AI-generated from the article. The IOC match is a lead, not proof of compromise.';
+        caution.textContent = 'AI-generated from the article. The indicator match is a lead, not proof of compromise.';
         card.append(caution);
         li.append(card);
       } else if (preview && preview.overview) {
@@ -17553,7 +17553,7 @@ window.addEventListener('beforeprint',()=>document.querySelectorAll('details').f
     if (item.articles.length) body.append(list);
     else {
       const missing = document.createElement('p');
-      missing.textContent = 'No source link was provided in the IOC CSV.';
+      missing.textContent = 'No source link was provided in the indicator list.';
       body.append(missing);
     }
     drawer.hidden = shade.hidden = false;

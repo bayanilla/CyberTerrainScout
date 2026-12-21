@@ -1,4 +1,4 @@
-"""Best-effort, short source previews for article links in IOC matches."""
+"""Best-effort, short source previews for article links in indicator matches."""
 from __future__ import annotations
 
 import ipaddress

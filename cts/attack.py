@@ -6,7 +6,7 @@ Each finding gets the techniques its exposure and indicators point to, as techni
 flagged calls. Tags are metadata only: they never change a score, a priority or a count.
 
 A tag names the technique the traffic is consistent with, not proof that it was used; indicators
-stay leads until host evidence confirms them. An IOC match alone maps to no technique.
+stay leads until host evidence confirms them. An indicator match alone maps to no technique.
 """
 from __future__ import annotations
 

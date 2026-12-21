@@ -30,7 +30,7 @@ Each finding is scored 0-100 as `CVSS x 10 x Exploit x Exposure x BlastRadius`, 
 - **Exploit**: 1.0 if a public exploit exists (1.1 if in Metasploit/CANVAS/Core), otherwise 0.65.
 - **Exposure** (from telemetry): 1.0 service reached from the internet; 0.85 reached internally by 5+ hosts; 0.75 reached internally; 0.45 attempts only; 0.35 blocked by firewall or refused by the host; 0.3 service not observed in use; 0.5 host absent from telemetry (unknown). Host-level findings (port 0, e.g. missing patches or client software) use 0.7 / 0.5 / 0.35 for internet-facing / active / quiet hosts.
 - **Blast radius**: 1.0 to 1.5 from the number of internal hosts this host has completed sessions with (walked 2 hops), how many of those carry High/Critical findings, and use of lateral-movement protocols (SMB, RDP, SSH, WinRM, database ports).
-- **Indicators** are leads, not proof. *Lead*: the host connects back to an outside address that reached the vulnerable service; new lateral connections or >20 MB uploaded to the internet after that contact; an IPS/IDS alert on the service that was not blocked; a flagged host newly connecting to this vulnerable service. *Corroborated*: an unblocked IPS/IDS alert on the service plus post-contact behaviour from the host. Confirming a compromise still needs host evidence (EDR, logs, forensics), which this tool does not see.
+- **Behavior leads** are not proof. *Lead*: the host connects back to an outside address that reached the vulnerable service; new lateral connections or >20 MB uploaded to the internet after that contact; an IPS/IDS alert on the service that was not blocked; a flagged host newly connecting to this vulnerable service. *Corroborated*: an unblocked IPS/IDS alert on the service plus post-contact behaviour from the host. Confirming a compromise still needs host evidence (EDR, logs, forensics), which this tool does not see.
 - **Priority**: P1 score >= 75 or corroborated evidence; P2 >= 50 or any lead; P3 >= 25; P4 below.
 
 ## 3. Prioritized findings
@@ -485,7 +485,7 @@ Each finding is scored 0-100 as `CVSS x 10 x Exploit x Exposure x BlastRadius`, 
 - Seen in telemetry: yes (249 inbound, 165 outbound sessions)
 - Internet-exposed vulnerable service: yes
 
-**Exploitation indicators** (leads unless marked corroborated)
+**Behavior leads** (leads unless marked corroborated)
 
 - [lead] IPS/IDS alerted 1 time(s) on traffic to this service and did not block it: Apache HTTP Server Path Traversal Vulnerability CVE-2021-41773(91694) (from 203.0.113.45), matching CVE-2021-41773. An alert shows an attempt, not that it succeeded.
 - [lead] 10.10.1.10 opened 2 outbound connection(s) to 203.0.113.45 (port 443, 4444) after 203.0.113.45 connected to the vulnerable service. This is consistent with an exploit callback, but on its own it can also be legitimate traffic; confirm with IPS/threat logs, payload or application logs, or host evidence.
@@ -535,7 +535,7 @@ Outbound to 1 external address(es); top: 203.0.113.45 x2.
 - Seen in telemetry: yes (106 inbound, 105 outbound sessions)
 - Internet-exposed vulnerable service: yes
 
-**Exploitation indicators** (leads unless marked corroborated)
+**Behavior leads** (leads unless marked corroborated)
 
 - [lead] IPS/IDS alerted 1 time(s) on traffic to this service and did not block it: Intel::Notice - Synthetic StyleSmuggler exploitation alert on the web service (from 209.73.130.148). An alert shows an attempt, not that it succeeded.
 - [lead] 10.10.1.11 sent 24.8 MB to external address 99.84.67.186 after the flagged inbound contact at 2026-10-17T08:00:00Z.
@@ -790,7 +790,7 @@ Reachable hosts with High/Critical findings: 10.10.1.11, 10.10.2.24, 10.10.2.30,
 - Seen in telemetry: yes (92 inbound, 0 outbound sessions)
 - Internet-exposed vulnerable service: no
 
-**Exploitation indicators** (leads unless marked corroborated)
+**Behavior leads** (leads unless marked corroborated)
 
 - [lead] 10.10.1.10, which is flagged for investigation, newly connected to this vulnerable service at 2026-10-16T04:08:00Z. Check this host for signs of lateral movement.
 
@@ -838,7 +838,7 @@ Outbound to 24 external address(es); top: 140.82.112.196 x2, 140.82.112.86 x1, 1
 - Seen in telemetry: yes (533 inbound, 0 outbound sessions)
 - Internet-exposed vulnerable service: no
 
-**Exploitation indicators** (leads unless marked corroborated)
+**Behavior leads** (leads unless marked corroborated)
 
 - [lead] 10.10.1.10, which is flagged for investigation, newly connected to this vulnerable service at 2026-10-16T04:07:00Z. Check this host for signs of lateral movement.
 
@@ -11121,9 +11121,9 @@ Each technique is described at https://attack.mitre.org/techniques/ (T1021.001 i
 - `normalized/zeek_events.jsonl`: other Zeek streams with stream identity and source fields
 - `normalized/ot_events.jsonl`: industrial protocol records with operation and message direction
 
-## IOC matches
+## Indicator matches
 
-Exact matches to the imported IOC CSV are leads for review, not proof of malicious activity.
+Exact matches to the imported indicator list are leads for review, not proof of malicious activity.
 
 | Indicator | Type | Related hosts | Observed in | Source links |
 |---|---|---|---|---|

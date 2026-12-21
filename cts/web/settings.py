@@ -18,7 +18,7 @@ server stops.</p>
 <input type="hidden" name="csrf" value="{csrf}"><input type="hidden" name="next" value="{next}">
 <label for="provider">Provider</label>
 <select id="provider" name="provider">{options}</select>
-<div class="hint">Built-in (offline, no AI) explains each run from its own results: host risk, CVEs, exposure, inbound and outbound traffic, attack paths and IOC matches. It needs no model, API key or network, and it can only answer about what is in the results.</div>
+<div class="hint">Built-in (offline, no AI) explains each run from its own results: host risk, CVEs, exposure, inbound and outbound traffic, attack paths and indicator matches. It needs no model, API key or network, and it can only answer about what is in the results.</div>
 <label for="model">Model</label>
 <input id="model" name="model" type="text" value="{model}" placeholder="e.g. claude-opus-5-5, an OpenAI model name, llama3.1">
 <div class="hint">Required for OpenAI. Anthropic and self-hosted fall back to claude-opus-5-5 and llama3.1.</div>

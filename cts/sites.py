@@ -17,7 +17,7 @@ comparison's all-networks map draws each network's sites together.
 ``folder`` is a subfolder of the analyzed folder and is required; ``name`` defaults to the folder's
 name, and ``network`` to the folder the site's folder sits in (``corvane`` for ``corvane/hq``), or to
 none for a site directly in the analyzed folder (the site is then a network of its own). Files directly in the analyzed
-folder are used for every site when they are an IOC CSV, a network map, a known-scanners list or saved
+folder are used for every site when they are an indicator list, a network map, a known-scanners list or saved
 article overviews; logs and scans belong in the sites' folders. Without a sites list nothing changes.
 """
 from __future__ import annotations
@@ -100,7 +100,7 @@ def read(path: str) -> list[Site]:
 
 
 def _shared(path: str) -> bool:
-    """Files used by every site: IOC lists, a network map, a known-scanners list, article overviews."""
+    """Files used by every site: indicator lists, a network map, a known-scanners list, article overviews."""
     from .pipeline import PREVIEW_CACHE
     return (os.path.basename(path) == PREVIEW_CACHE or netmap.is_map_file(path) or scanners.is_list_file(path)
             or ioc_archive.is_archive(path))
@@ -122,7 +122,7 @@ def plan(folder: str, outdir: str) -> list[tuple[Site, list[str]]]:
             continue
         if not _shared(path):
             raise UserError(f"{name} is directly in {folder}, which has a sites list ({FILENAME}): put each "
-                            "site's logs and scans in that site's folder. Only IOC lists, a network map, a "
+                            "site's logs and scans in that site's folder. Only indicator lists, a network map, a "
                             "known-scanners list and article overviews can sit next to the sites list; every "
                             "site uses them.")
         shared.append(path)

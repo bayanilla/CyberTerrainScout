@@ -345,7 +345,7 @@ _leads_lock = threading.Lock()
 
 
 def leads(out: str, limit: int = LEADS) -> list[dict]:
-    """The hosts to look at first in an analysis: those with indicators of compromise, then by
+    """The hosts to look at first in an analysis: those with behavior leads (callbacks, alerts, spread), then by
     priority and score. Read from its results.json once per change of the file."""
     path = os.path.join(out, "results.json")
     try:
@@ -374,7 +374,7 @@ def leads(out: str, limit: int = LEADS) -> list[dict]:
 def _why(h: dict) -> str:
     bits = []
     if h.get("indicators"):
-        bits.append(f'{h["indicators"]} indicator match{"es" if h["indicators"] != 1 else ""}')
+        bits.append(f'{h["indicators"]} behavior lead{"s" if h["indicators"] != 1 else ""}')
     if h.get("internet_exposed"):
         bits.append("reachable from the internet")
     if h.get("priority"):
@@ -419,7 +419,7 @@ def _leads_card(req, case: dict) -> str:
         why = _why(h)
         name = f' <span class="hint">{html.escape(h["hostname"])}</span>' if h.get("hostname") else ""
         tags = [(h["priority"], h["priority"] == "P1")] if h.get("priority") else []
-        tags += [("IOC match", True)] if h.get("indicators") else []
+        tags += [("Behavior lead", True)] if h.get("indicators") else []
         tags += [("Internet-facing", False)] if h.get("internet_exposed") else []
         tags = "".join(f'<span class="tag{" hot" if hot else ""}">{html.escape(t)}</span>' for t, hot in tags)
         rows.append(f'<tr><td><b>{html.escape(h["host"])}</b>{name}<div>{tags}</div></td><td>{links(h["host"])}</td>'
@@ -428,9 +428,9 @@ def _leads_card(req, case: dict) -> str:
         if not latest:
             return ""
         return ('<section class="card"><h2>Start here</h2><p class="hint">No host stands out in the latest analysis: '
-                'no indicator matches, nothing P1 or P2 or reachable from the internet. Open its Results to look further.</p></section>')
+                'no behavior leads, nothing P1 or P2 or reachable from the internet. Open its Results to look further.</p></section>')
     return ('<section class="card"><h2>Start here: top leads</h2>'
-            '<p class="hint">From the latest analysis: indicator matches first, then priority. Pin the hosts that matter '
+            '<p class="hint">From the latest analysis: hosts with behavior leads first, then priority. Pin the hosts that matter '
             'to keep them on the case.</p>'
             f'<table class="leads"><tbody>{"".join(rows)}</tbody></table></section>')
 

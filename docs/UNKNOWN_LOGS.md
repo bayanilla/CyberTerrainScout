@@ -2,7 +2,7 @@
 
 Cyber Terrain Scout has named readers for Zeek, Palo Alto, Suricata, AWS VPC Flow Logs and CloudTrail,
 Microsoft Defender for Endpoint, Juniper SRX, Cisco ASA / Firepower (FTD) and F5 BIG-IP AFM. Any other file goes to the
-**general reader**, which works out which column holds what so the file still feeds the IOC
+**general reader**, which works out which column holds what so the file still feeds the indicator
 matching, the reports and the Explorer.
 
 ## How a layout is worked out
@@ -73,9 +73,9 @@ sent anywhere: the general reader makes no network calls and uses no AI.
   Cyber Terrain Scout uses Cisco's documented meaning (inbound: the "for" side started it; outbound: the "to"
   side did), so client and server can be the other way round from what Kibana shows.
 
-## IOC addresses in any file
+## Indicator addresses in any file
 
-When an IOC list is part of the run, its IP addresses are also looked for in every input file,
+When an indicator list is part of the run, its IP addresses are also looked for in every input file,
 whatever its format and whether a reader understood it or not: logs no reader understood, lines a
 reader dropped, notes, exports of any kind. A file is recognised by its first bytes, not its name:
 
@@ -90,7 +90,7 @@ reader dropped, notes, exports of any kind. A file is recognised by its first by
 | Parquet | each row as text, by DuckDB | row |
 | Anything else: packet captures, executables, `.evtx`, old `.xls`/`.doc`, databases | the text written in it, plain or UTF-16, like `strings` | string |
 
-Each hit is counted once per line (row, paragraph, string) and shown in the IOC matches as, for
+Each hit is counted once per line (row, paragraph, string) and shown in the indicator matches as, for
 example, "2 line(s) in logs.zip/fw/traffic.log" or "1 row(s) in hosts.xlsx", next to any sessions
 the readers found. The other scanned or observed hosts written on the same line, and internal
 addresses there, become its related hosts. An IPv4 address written with leading zeros
@@ -116,5 +116,5 @@ Speed: about 100 to 200 MB a second for plain text and `.gz` (DuckDB, all cores)
 for files inside archives, and 70 MB a second for the strings in binary files. `--no-ioc-text-sweep`
 turns it off.
 
-With an IOC list in the run, a run whose files hold no telemetry at all (only notes, say) still
-finishes: the reports list the IOC hits, and the Explorer is empty.
+With an indicator list in the run, a run whose files hold no telemetry at all (only notes, say) still
+finishes: the reports list the indicator hits, and the Explorer is empty.

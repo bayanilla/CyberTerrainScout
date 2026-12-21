@@ -1,9 +1,9 @@
-"""Compare saved reports: which IOCs and vulnerabilities show up in more than one report, and in
+"""Compare saved reports: which indicators and vulnerabilities show up in more than one report, and in
 how many networks.
 
 A report is a finished run's output folder (results.json next to its pages). From results.json
-come the vulnerabilities (Nessus plugins, per host) and the IOC matches, when the run had an IOC
-CSV. A re-hunt then looks for IOCs again in each report's saved normalized data (flows, scan
+come the vulnerabilities (Nessus plugins, per host) and the indicator matches, when the run had an indicator
+CSV. A re-hunt then looks for indicators again in each report's saved normalized data (flows, scan
 findings, IPS/IDS alerts, Zeek events) with the analysis' own matching rules (ioc_archive.Matcher),
 so an indicator learned later, or matched in only one report, is found in reports that were
 analyzed without it. Nothing in a report folder is changed.
@@ -46,7 +46,7 @@ class Report:
     generated: str = ""
     hosts: int = 0
     findings: int = 0
-    ioc_matches: int | None = None   # None: analyzed without an IOC CSV
+    ioc_matches: int | None = None   # None: analyzed without an indicator list
     telemetry_only: bool = False
     threat_alerts: int = 0
     href: str = ""                   # where the comparison page links to it
@@ -235,7 +235,7 @@ def _digest(rep: Report) -> dict:
     return {"vulns": vulns, "iocs": iocs, "hosts": {h["host"] for h in res["hosts"]}}
 
 
-# -- looking for IOCs again in a report's saved data -------------------------------------------
+# -- looking for indicators again in a report's saved data -------------------------------------------
 # Keys of Zeek fields that hold domains, URLs, hashes or packages ("dns.query" counts as "query";
 # the part before the last dot may hold JSON escapes, which json.dumps writes for non-ASCII names).
 _EVENT_KEY = re.compile(r'"((?:(?:[^"\\]|\\.)*\.)?(?:' + "|".join(sorted(map(re.escape, FIELD_KINDS), key=len, reverse=True))
@@ -244,7 +244,7 @@ _DECODER = json.JSONDecoder()
 
 
 def hunt(rep: Report, archive: dict, observed_hosts: set[str], workdir: str | None = None) -> tuple[list[dict], list[str]]:
-    """IOC matches in a report's saved normalized data, found with the analysis' own rules.
+    """Indicator matches in a report's saved normalized data, found with the analysis' own rules.
     Returns the matches (the shape of results.json "ioc_matches") and notes on what was missing."""
     base = os.path.join(rep.data_folder or rep.folder, "normalized")
     have = lambda name: os.path.isfile(os.path.join(base, name))
@@ -351,7 +351,7 @@ def _meta(row: dict) -> dict:
 
 
 def _merge_meta(into: dict, row: dict):
-    """Several reports or IOC CSVs can describe one indicator: keep the earliest first-seen, the
+    """Several reports or indicator lists can describe one indicator: keep the earliest first-seen, the
     latest last-seen, every source and link, and the first disposition given."""
     if not into.get("disposition") and row.get("disposition"):
         into["disposition"] = str(row["disposition"])
@@ -369,10 +369,10 @@ def _merge_meta(into: dict, row: dict):
 
 def compare(reports: list[Report], ioc_csvs: list[str] = (), crosscheck: bool = True,
             workdir: str | None = None, log=None) -> dict:
-    """Count, for every IOC and vulnerability, the reports and networks it appears in.
+    """Count, for every indicator and vulnerability, the reports and networks it appears in.
 
-    ``ioc_csvs``: IOC CSVs to look for in every report's saved data. ``crosscheck``: also look
-    for every IOC that any of the reports matched in all the others."""
+    ``ioc_csvs``: indicator lists to look for in every report's saved data. ``crosscheck``: also look
+    for every indicator that any of the reports matched in all the others."""
     log = log or (lambda _msg: None)
     if not reports:
         raise UserError("Choose at least one report to compare.")
@@ -428,7 +428,7 @@ def compare(reports: list[Report], ioc_csvs: list[str] = (), crosscheck: bool = 
                 msg = msg.replace(path, os.path.basename(path))
             raise UserError(msg) from None
         except (UnicodeError, csv.Error) as exc:
-            raise UserError(f"The IOC CSV can't be read as a CSV file ({exc}).") from None
+            raise UserError(f"The indicator list can't be read as a CSV file ({exc}).") from None
         hunt_files = [s.file for s in stats]
         for key, row in extra.items():
             _merge_meta(archive.setdefault(key, {"id": row["id"], "type": key[0], "value": key[1],

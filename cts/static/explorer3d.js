@@ -106,7 +106,7 @@ void main() {
   }
   float shape = vStyle.x, hollow = vStyle.y;
   float aa = 0.06;
-  if (shape > 2.5) {                        // domain IOC: dark teal disc, bright rim
+  if (shape > 2.5) {                        // indicator domain: dark teal disc, bright rim
     if (r > 1.0) discard;
     float rim = smoothstep(0.72, 0.8, r);
     gl_FragColor = vec4(mix(mix(vec3(0.03, 0.16, 0.19), vec3(1.0), uLight), col, rim), a);

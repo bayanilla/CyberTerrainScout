@@ -31,7 +31,7 @@ Formats and the documents each was read from (all read 2026-12-05 or 2026-12-09)
 * DNS logging profile (Remote High-Speed DNS Logging): ``qid N from client#port: view none: query:
   name IN A + (listener%rd)`` and ``qid N to client#port: [NOERROR ...] response: name. 30 IN A
   addr;``. A query is a DNS connection from the client to the listener; names and answers go to
-  IOC matching.
+  indicator matching.
 * CGNAT / LSN translation logs ("Using CGNAT Logging and Subscriber Traceability", 15.1.0):
   LSN_ADD / LSN_DELETE / LSN_INBOUND_* with the subscriber (``cli``) and translated (``nat``)
   address as ``ip%rd:port``, quoted HSL or ``lsn_event=`` Splunk form. A translation with a

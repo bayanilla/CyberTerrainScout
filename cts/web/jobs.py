@@ -34,7 +34,7 @@ LABELS = {"zeek": "Zeek logs", "filebeat_zeek": "Zeek logs (Elastic/Filebeat)", 
           "f5": "F5 BIG-IP logs",
           "linux_syslog": "Linux syslog / auth logs", "linux_audit": "Linux audit logs",
           "nessus": "Nessus scan", "nessus_csv": "Nessus scan (CSV)", "pcap": "Packet captures",
-          "ioc": "IOC list", "archive": "ZIP/TAR bundles", "other": "Other files"}
+          "ioc": "Indicator list", "archive": "ZIP/TAR bundles", "other": "Other files"}
 
 
 def active(case_id: str) -> bool:
@@ -86,7 +86,7 @@ def _worker():
 
 def sources(files: list[str], iocs=()) -> list[dict]:
     """The evidence grouped by format, for the progress table: name, files, bytes. ``iocs`` are
-    the files chosen as IOC lists."""
+    the files chosen as indicator lists."""
     from ..pipeline import _not_telemetry
     groups: dict[str, dict] = {}
     files = [f for f in files if not _not_telemetry(f)]

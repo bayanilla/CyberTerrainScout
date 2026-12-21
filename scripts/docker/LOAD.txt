@@ -15,7 +15,7 @@ Nothing in this bundle reaches the internet, and the container needs no internet
      mkdir cts && tar -xzf cts-source.tar.gz -C cts && cd cts
      cp .env.example .env
    Edit .env: CTS_DATA = your logs/scans/PCAP folder, CTS_RUNS = where results go,
-   and set CTS_OFFLINE=1 (skips IOC article previews). Keep the Security Assistant on
+   and set CTS_OFFLINE=1 (skips article previews for indicator matches). Keep the Security Assistant on
    the built-in offline provider and leave CLOUDFLARE_RADAR_API_TOKEN unset.
 
 4. Start it without building or pulling anything:

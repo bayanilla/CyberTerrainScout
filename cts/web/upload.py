@@ -127,9 +127,9 @@ OPTIONS = """<section id="shared-options" aria-labelledby="so-title"><h2 id="so-
 <label for="nets">Internal networks</label>
 <input id="nets" type="text" name="internal_nets" placeholder="10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16">
 <div class="hint">Anything outside these ranges is treated as the internet. Leave blank for private ranges.</div>
-<label for="ioc_archive">IOC list</label>
+<label for="ioc_archive">Indicator list</label>
 <input id="ioc_archive" type="file" name="ioc_archive" accept=".csv,.txt,text/csv,text/plain">
-<div class="hint">A CSV with type and indicator columns (source links optional), or a plain list with one IP address, domain, URL, hash or CVE per line. Every file is checked for its IP addresses, whatever its format. An IOC list inside the folder is found too; a plain list needs "ioc" in its file name.</div>
+<div class="hint">Your list of known-bad indicators (often called an IOC list). A match means the data touched something on the list, not that a host was compromised. A CSV with type and indicator columns (source links optional), or a plain list with one IP address, domain, URL, hash or CVE per line. Every file is checked for its IP addresses, whatever its format. An indicator list inside the folder is found too; a plain list needs "ioc" in its file name.</div>
 <label class="check"><input type="checkbox" id="skip_copies" name="skip_copies" value="1"{skip_copies}> Skip full copies of flows and Zeek events</label>
 <div class="hint">For large inputs: leaves out <code>normalized/flows.csv</code> and the Zeek event files, which are about as large as the input. Reports and the Explorer are the same.</div>
 </section>"""
@@ -285,7 +285,7 @@ def _analyze(req, run_id: str, files: list[str], nets: str, report: dict, skip_c
     root = req.app.run_root(run_id)
     data_dir = req.app.data_dir
     cfg = _config(req, nets, skip_copies)
-    cfg.ioc_lists = list(iocs or [])            # the IOC list chosen under Options, whatever its name
+    cfg.ioc_lists = list(iocs or [])            # the indicator list chosen under Options, whatever its name
     watched = observables.snapshot(data_dir, root) if case_id else None
     if watched:                                 # a case analysis also looks for the watchlist's indicators
         files = [*files, watched]
@@ -414,8 +414,8 @@ def _safe_name(i, fname):
 
 
 def _folder_form(req):
-    """The folder form: url-encoded (older pages, scripts) or multipart, when it carries the IOC CSV
-    chosen under Options. Returns (form, IOC CSV paths, temporary folder holding them) or None."""
+    """The folder form: url-encoded (older pages, scripts) or multipart, when it carries the indicator list
+    chosen under Options. Returns (form, indicator list paths, temporary folder holding them) or None."""
     app = req.app
     if not req.headers.get("Content-Type", "").lower().startswith("multipart/form-data"):
         form = req.read_form()
@@ -437,14 +437,14 @@ def _folder_form(req):
     for name, path in parts:
         if name == "ioc_archive" and not iocs:
             iocs.append(path)
-        else:                                      # only the IOC CSV belongs on this form
+        else:                                      # only the indicator list belongs on this form
             os.remove(path)
     return fields, iocs, tmp_root
 
 
 def analyze_folder(req):
     """POST /analyze-folder: a folder on the machine running the server, read in place (plus the
-    IOC CSV chosen under Options, if any); a completed report's output folder is reopened instead
+    indicator list chosen under Options, if any); a completed report's output folder is reopened instead
     of analyzed."""
     got = _folder_form(req)
     if got is None:
@@ -478,8 +478,8 @@ def _analyze_folder(req, form: dict, iocs: list[str], tmp_root: str | None):
         return _refuse(req, BUSY_MESSAGE, case)
     if sites.find(folder):
         if iocs:
-            return _refuse(req, "A folder with a sites list can't take an IOC list from Options yet: "
-                                "put the IOC list in the folder instead, or clear the IOC list field.", case)
+            return _refuse(req, "A folder with a sites list can't take an indicator list from Options yet: "
+                                "put the indicator list in the folder instead, or clear the indicator list field.", case)
         return _analyze_sites(req, folder, form, case)
     data_dir = os.path.realpath(app.data_dir) + os.sep
     files = [f for f in input_files([folder], app.data_dir) if not os.path.realpath(f).startswith(data_dir)]

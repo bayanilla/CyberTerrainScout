@@ -16,9 +16,9 @@ POST /runs/<id>/brief  generate the Security Assistant brief (when an LLM is con
 POST /runs/<id>/article-briefs  generate article briefs from matched sources
 POST /runs/<id>/ask    JSON {question, history} -> {answer, answer_html}
 GET  /runs/<id>/radar-status  whether on-demand Radar lookup is configured
-POST /runs/<id>/radar  Radar context for an observed IP or domain IOC
+POST /runs/<id>/radar  Radar context for an observed IP or domain indicator
 GET  /compare     choose saved runs to compare; POST /compare compares them (optionally looking
-                  for an IOC CSV again in each one) and opens GET /compare/<time>/
+                  for an indicator list again in each one) and opens GET /compare/<time>/
 GET/POST /branding     set the name before "Cyber Terrain Scout" and an optional logo (saved per user)
 GET/POST /settings     choose the AI provider and enter its API key (kept in memory only)
 

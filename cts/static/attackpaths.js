@@ -53,7 +53,7 @@ function main() {
 { const inOrder = {}; for (const n of D.nodes || []) inOrder[n.id] = H[n.id]; for (const k of Object.keys(H)) delete H[k]; Object.assign(H, inOrder);
   if (!D.inports) for (const id of Object.keys(H)) H[id].inports = Object.entries(inports[id] || {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(e => +e[0]); }
 for (const m of D.ioc_matches || []) {
-  const url = (m.articles || [])[0] || '', slug = url.replace(/\/+$/, '').split('/').pop();   // an IOC may have no article
+  const url = (m.articles || [])[0] || '', slug = url.replace(/\/+$/, '').split('/').pop();   // an indicator may have no article
   for (const ip of m.hosts || []) (IOC[ip] = IOC[ip] || []).push({v: m.value, t: m.type, src: (m.sources || [''])[0], slug});
 }
 const zoneOf = ip => (H[ip] && H[ip].sub) || 'other';
@@ -95,7 +95,7 @@ function entry(ip) {
   const live = h.alerts.filter(a => !a.blocked);
   if (live.length) cand.push({w: 1, src: live[0].ip, how: 'IPS alert · not blocked', kind: 'alert', detail: live[0]});
   else if (h.alerts.length) cand.push({w: .5, src: h.alerts[0].ip, how: 'IPS alert · blocked', kind: 'alert', detail: h.alerts[0]});
-  if (io.length) cand.push({w: .85, src: 'IOC · ' + io[0].v, how: io.length + ' indicator' + (io.length > 1 ? 's' : '') + ' · ' + campaign(io[0].slug), kind: 'ioc'});
+  if (io.length) cand.push({w: .85, src: 'Indicator match · ' + io[0].v, how: io.length + ' indicator match' + (io.length > 1 ? 'es' : '') + ' · ' + campaign(io[0].slug), kind: 'ioc'});
   if (k.vuln) cand.push({w: h.find.some(f => f.exploit) ? .6 : .45, src: k.vuln + ' internet sources', how: 'reached vulnerable :' + h.vports.slice(0, 3).join(' :'), kind: 'vuln'});
   if (k.outbound) cand.push({w: .3, src: k.outbound + ' outside addresses', how: 'host called out', kind: 'outbound'});
   if (!cand.length) return null;
@@ -184,7 +184,7 @@ q('about').addEventListener('mouseleave', () => { clearTimeout(aboutTimer); abou
 function shortFind(ip) { const f = H[ip].find[0]; return f ? f.name.replace(/\s*\(.*?\)\s*/g, ' ').replace(/ Multiple Vulnerabilities.*/, '').split(/ < | Remote| Path| Request/)[0].trim() : ''; }
 function header() {
   const p1 = Object.values(H).filter(h => h.pri === 'P1').length, c = D.counts || {};
-  q('kpis').innerHTML = [[c.hosts, 'hosts'], [p1, 'P1 hosts', 'red'], [Object.keys(IOC).length, 'hosts with IOCs', 'red'], [CHAINS.length, 'paths scored']]
+  q('kpis').innerHTML = [[c.hosts, 'hosts'], [p1, 'P1 hosts', 'red'], [Object.keys(IOC).length, 'hosts with indicator matches', 'red'], [CHAINS.length, 'paths scored']]
     .map(([b, s, k]) => `<div class="ap-kpi ${k || ''}"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
   const l = LINES[0], a = l.hops[0], f = H[a].find[0] || {}, rest = l.hops.slice(1), r = role(rest.at(-1)).r;
   q('brief').innerHTML = `<span class="ap-tag">Line 1</span><span>The most likely breach starts at <em class="mono">${esc(l.e.src)}</em> (${esc(l.e.how)}), lands on <em>${esc(label(a))}</em>${f.name ? ` through <em>${esc(shortFind(a))}</em>${f.cves && f.cves[0] ? ' (' + esc(f.cves[0]) + ')' : ''}` : ''}, then moves ${rest.map(ip => `to <em>${esc(label(ip))}</em>`).join(' and on ')}${r ? ', a ' + esc(r) : ''}. Fixing <em>${esc(label(CHOKE[0].ip))}</em> alone would remove ${Math.round(CHOKE[0].v / TOTAL * 100)}% of all scored path risk.</span>`;
@@ -345,7 +345,7 @@ function renderMap() {
     el('circle', {cx: p.x, cy: p.y, r: 3.2, fill: pc}, g);
     const lx = p.x - 7, t = el('text', {x: lx, y: p.y - hh / 2 - 6, 'font-size': 12.5, 'font-weight': 800, fill: 'var(--ap-ink)', class: 'ap-lbl'}, g, label(ip));
     el('text', {x: lx, y: p.y + hh / 2 + 13, 'font-size': 10, fill: 'var(--ap-ink2)', class: 'ap-lbl'}, g, [h.n ? ip : '', role(ip).r].filter(Boolean).join(' · '));
-    if (h.pri) el('text', {x: lx + t.getComputedTextLength() + 6, y: p.y - hh / 2 - 6, 'font-size': 9.5, 'font-weight': 800, fill: pc, class: 'ap-lbl'}, g, h.pri + (IOC[ip] ? ' · IOC' : ''));
+    if (h.pri) el('text', {x: lx + t.getComputedTextLength() + 6, y: p.y - hh / 2 - 6, 'font-size': 9.5, 'font-weight': 800, fill: pc, class: 'ap-lbl'}, g, h.pri + (IOC[ip] ? ' · indicator match' : ''));
     g.onclick = () => select({type: 'host', ip}); g.onmouseenter = () => hot({ip}); g.onmouseleave = () => hot(null);
   }
   el('g', {id: 'ap-train'}, svg);
@@ -382,7 +382,7 @@ function renderDetail() {
       <div><div class="t">${l.hops.map(label).map(esc).join(' → ')}</div><div class="s">path score ${(l.risk * 100).toFixed(0)} · #${l.id + 1} of ${CHAINS.length} scored paths${c ? ` · <b style="color:var(--ap-crit)">cut by simulated fix on ${esc(label(c))}</b>` : ''}</div></div></div>
       <div class="ap-btnrow"><button class="ap-btn" type="button" id="ap-replay">▶ Walk the line</button>${l.hops.slice(0, 2).map(ip => `<button type="button" class="ap-btn ${state.cut.has(ip) ? 'ghost' : 'danger'}" data-cut="${ip}" title="What-if: assumes the host is fully fixed or isolated, so no scored path can pass through it. Patching one CVE may cut fewer paths.">${state.cut.has(ip) ? 'Undo fix on' : 'Simulate fix on'} ${esc(label(ip))}</button>`).join('')}</div>
       <div class="ap-steps" style="--lc:${c ? 'var(--ap-cut)' : l.color}">${steps.map((s, i) => `<div class="ap-step"><div class="dot">${i ? i : '◆'}</div><div class="k">${s.k}${s.p != null ? `<span class="p">${s.k === 'Entry' ? 'entry evidence' : 'reach'} ${s.p.toFixed(2)}</span>` : ''}</div><div class="h" ${s.ip ? `data-host="${s.ip}"` : ''}>${s.h}</div>${s.body}</div>`).join('')}</div>
-      <div class="ap-note">Entry evidence comes from IPS/IDS alerts, IOC matches and scanned exposure. Reach is the Explorer's traffic-based estimate of how likely the next host falls if this one is exploited. Both rank where to look; neither confirms a compromise.</div>`;
+      <div class="ap-note">Entry evidence comes from IPS/IDS alerts, indicator matches and scanned exposure. Reach is the Explorer's traffic-based estimate of how likely the next host falls if this one is exploited. Both rank where to look; neither confirms a compromise.</div>`;
     q('replay').onclick = () => walk(l);
   } else {
     const ip = state.sel.ip, h = H[ip], r = role(ip).r, ls = LINES.filter(l => l.hops.includes(ip)), k = h.kinds;

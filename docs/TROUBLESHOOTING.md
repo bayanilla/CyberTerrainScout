@@ -64,7 +64,7 @@ with Cyber Terrain Scout's port; only a program listening on this computer does.
 [Upload page security](../ARCHITECTURE.md#upload-page-security)).
 
 If you set `HTTP_PROXY` or `HTTPS_PROXY` in the environment Cyber Terrain Scout runs in, its own outbound
-calls (IOC article previews, Cloudflare Radar, the AI provider) use that proxy too. Add
+calls (article previews for indicator matches, Cloudflare Radar, the AI provider) use that proxy too. Add
 `NO_PROXY=localhost,127.0.0.1` there if you point the Security Assistant at a model on this
 computer (for example `--llm-base-url http://localhost:11434/v1`).
 

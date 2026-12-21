@@ -1,4 +1,4 @@
-"""IOC IP addresses found anywhere in an input file's text (ioc_archive.sweep_files)."""
+"""Indicator IP addresses found anywhere in an input file's text (ioc_archive.sweep_files)."""
 import gzip
 import os
 import shutil
@@ -85,7 +85,7 @@ class Sweep(unittest.TestCase):
 
 
 class IocLists(unittest.TestCase):
-    """A plain list with one indicator per line works as the IOC list, as well as the typed CSV."""
+    """A plain list with one indicator per line works as the indicator list, as well as the typed CSV."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()

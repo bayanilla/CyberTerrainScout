@@ -12,8 +12,8 @@ New to the reports? Start with [Reading results](docs/READING_RESULTS.md) or [C�
 | Network session | A sensor (Zeek, firewall, Suricata, flow export) logged traffic between two addresses, with its time, ports and outcome. | That the traffic was malicious, or that unlogged traffic did not happen. |
 | IPS/IDS alert | A Palo Alto THREAT row, Zeek notice or Suricata alert, and whether it was blocked. | That the attack succeeded. Blocked and reset alerts count as mitigation, not evidence. |
 | Scan finding | Nessus reported a vulnerability on a host, port and plugin, with CVSS and exploit flags. | That the vulnerability is reachable or was exploited. |
-| IOC match | An exact IP, domain, URL, hash, CVE or package from your IOC CSV appeared in the data. | Compromise, attribution, or that the source article is correct. |
-| Lead | A pattern worth investigating, such as a return connection after an outside contact. | Exploitation. |
+| Indicator match | An exact IP, domain, URL, hash, CVE or package from your indicator list (often called an IOC list) appeared in the data. | Compromise, attribution, or that the source article is correct. |
+| Behavior lead | A pattern worth investigating, such as a return connection after an outside contact. | Exploitation. |
 | Likely exploitation | An unblocked alert on the vulnerable service **and** follow-on behavior from the host. | A confirmed compromise. Network logs cannot prove one. |
 | Estimate | A score, priority, blast-radius likelihood or attack-path rank computed by fixed rules. | A probability, a measurement, or a verdict. |
 | Analyst assessment | A conclusion an analyst draws from this evidence and host-side records. | A conclusion made or endorsed by Cyber Terrain Scout. |
@@ -92,7 +92,7 @@ conn.log, so byte counts use `orig_ip_bytes`/`resp_ip_bytes` (which include IP/T
 (read as UTC; set Kibana's `dateFormat:tz` to UTC before exporting) and byte fields such as `1.2KB`
 rounded. Export NDJSON when exact values matter.
 
-### IOC list
+### Indicator list
 
 Use `type,indicator` or `indicatorType,indicator` as the header; supported types are `ip`,
 `domain`, `url`, `hash`, `cve` and `package`. Optional `source_url` or `articleUrls` columns add
@@ -108,8 +108,8 @@ A plain list works too: one indicator per line, as `.csv` or `.txt`, with or wit
 (such as `ip`), and lines starting with `#` skipped. Each line's type is worked out from how it is
 written (IP address, CVE, hash, URL, domain); defanged forms (`203.0.113[.]45`, `hxxp://`) and an
 address with a port (`203.0.113.45:443`) count as the plain address. Address ranges
-(`198.51.100.0/24`) are not matched yet and are counted as dropped. A plain list is read as the IOC
-list when it is chosen as one (`--ioc-csv`, or **IOC list** under Options on the Analyze page), or
+(`198.51.100.0/24`) are not matched yet and are counted as dropped. A plain list is read as the indicator
+list when it is chosen as one (`--ioc-csv`, or **Indicator list** under Options on the Analyze page), or
 when its file name has "ioc" in it, so a list of the network's own hosts in the same folder is not
 mistaken for one. Files saved by Excel as "Unicode text" (UTF-16) are read as well.
 
@@ -278,7 +278,7 @@ For each vulnerability:
 - **Blast radius:** a graph walk (default 2 hops, `--hops`) over completed internal sessions from
   the host, flagging reachable hosts that themselves have High/Critical findings and use of
   SMB/RDP/SSH/WinRM/database ports.
-- **Indicators**, graded in two levels:
+- **Behavior leads**, graded in two levels:
   - *Lead:* a return connection from the host to an outside address that reached the vulnerable
     service; new lateral connections or uploads over 20 MB after that contact; an unblocked
     IPS/IDS alert on the vulnerable service; or a flagged host newly connecting to another host's
@@ -298,7 +298,7 @@ exploit reached from the internet is T1190 Exploit Public-Facing Application; a 
 T1071 Application Layer Protocol; new internal RDP, SMB, SSH or WinRM sessions after contact are
 T1021.001, .002, .004 and .006; an upload over 20 MB to the outside address that reached the service
 is T1041 Exfiltration Over C2 Channel, and to any other address T1048 Exfiltration Over Alternative
-Protocol; possible spread is T1210 Exploitation of Remote Services. IPS/IDS alerts and IOC matches
+Protocol; possible spread is T1210 Exploitation of Remote Services. IPS/IDS alerts and indicator matches
 alone map to no technique. The run's `attack` summary adds the technique of each CloudTrail rule,
 counting flagged calls and their source addresses. Like the leads, a tag is not proof.
 
@@ -332,10 +332,10 @@ not drawn (see [Hosts and scanners](#hosts-and-scanners)).
 
 **Timeline.** Every flow and alert is drawn at its own time. Internal hosts the overview leaves
 out are drawn on their subnet's lane, so their flows still appear. Up to 20,000 flows are drawn;
-larger runs first take flows to or from an alert or IOC address, then blocked flows (together up to
+larger runs first take flows to or from an alert or indicator address, then blocked flows (together up to
 half), then a random sample of the rest, each sampled over the whole run rather than the earliest
 part, and the view shows each window's real flow count next to the sample. Up to 200 alerts and
-400 IOC lookups are thinned evenly over the run, unblocked alerts first. Alerts with no time of
+400 indicator lookups are thinned evenly over the run, unblocked alerts first. Alerts with no time of
 their own are listed apart under **Alerts with no time**.
 
 ## Security Assistant
@@ -365,7 +365,7 @@ python3 -m cts article-briefs out --llm-provider openai --llm-model gpt-4.1-mini
 - **Redaction.** `--redact` swaps every IP and hostname for a token everywhere in the text,
   including Nessus free text. The outgoing text is checked again and the request is refused if any
   address or known hostname survived. Answers are mapped back locally. Article briefs need exact
-  IOCs, so redaction must be off for them.
+  indicators, so redaction must be off for them.
 - **Unfamiliar endpoints.** When the `openai` or `local` endpoint is neither `api.openai.com` nor
   this machine, the settings page warns that questions, run data and the key go to that host.
 - **Audit trail.** Every question and answer is appended to `ai_chat_log.md` in the run folder.
@@ -376,8 +376,8 @@ python3 -m cts article-briefs out --llm-provider openai --llm-model gpt-4.1-mini
 
 Compare reports reads finished report folders and changes none of them.
 
-- **What is counted.** A vulnerability is a Nessus plugin (its ID, else its name); an IOC is a
-  typed indicator in the form the IOC CSV matching uses (lower-case domains, normalized IPs). Each
+- **What is counted.** A vulnerability is a Nessus plugin (its ID, else its name); an indicator is a
+  typed indicator in the form the indicator list matching uses (lower-case domains, normalized IPs). Each
   is counted per report, with the hosts it was found on there. Internal addresses are never matched
   across reports, because the same private address in two networks is two different machines, so
   the host count adds the reports' hosts together.
@@ -388,12 +388,12 @@ Compare reports reads finished report folders and changes none of them.
   hosts in two reports.
 - **Same analysis.** A report and its reopened copy, or one folder given twice (same analysis time,
   name and counts), count once, with a note.
-- **Looking for IOCs again (re-hunt).** Every IOC any chosen report matched, and every indicator
-  in an IOC CSV added to the comparison, is looked for in each report's saved normalized data with
+- **Looking for indicators again (re-hunt).** Every indicator any chosen report matched, and every indicator
+  in an indicator list added to the comparison, is looked for in each report's saved normalized data with
   the analysis' own rules: IPs in `flows.csv` and `threats.csv` (IPS/IDS alerts), CVEs in
   `findings.csv`, domains, URLs, hashes and packages in the named fields of `zeek_events.jsonl`.
   Related hosts are the report's scanned hosts (its observed hosts without a scan), as in the
-  analysis. On a report's own IOC CSV, the re-hunt finds exactly the matches its analysis found.
+  analysis. On a report's own indicator list, the re-hunt finds exactly the matches its analysis found.
   `flows.csv` is read by DuckDB in a streaming scan sized like an analysis; the upload page runs
   one re-hunt or analysis at a time.
 - **What the re-hunt can't see.** Only what a report saved. Reports made before `threats.csv` was
@@ -406,13 +406,13 @@ Compare reports reads finished report folders and changes none of them.
   from another analysis than its `results.json`, is left off with a note. Internal addresses stay
   on their report's island (on the map and in `explorer.json` a host's id is `<address>@<island>`).
   Outside addresses are the same everywhere, so each is drawn once, with its sessions and alerts
-  added over the networks that reached it. A host with an IOC match or a vulnerability is drawn as
-  usual and the rest are **dimmed**; the hover and host cards list the IOCs and vulnerabilities a
-  host shares with other reports (those the comparison found in more than one report). The IOCs are
-  the comparison's (each analysis' own matches plus the re-hunt's), so a host can share an IOC its
+  added over the networks that reached it. A host with an indicator match or a vulnerability is drawn as
+  usual and the rest are **dimmed**; the hover and host cards list the indicators and vulnerabilities a
+  host shares with other reports (those the comparison found in more than one report). The indicators are
+  the comparison's (each analysis' own matches plus the re-hunt's), so a host can share an indicator its
   own report never matched.
 - **What the map leaves out.** Over 3,000 hosts it keeps the hosts with shared items first, then
-  the other IOC and vulnerability hosts, then the rest, taking each report's hosts in turn and each
+  the other indicator and vulnerability hosts, then the rest, taking each report's hosts in turn and each
   report's riskiest first, so one large network can't crowd the others off. Host cards keep their
   first 24 outside addresses and peers, and each outside address beams down to 12 hosts, the worst
   of each network in turn. The report's own Explorer (linked from every card) has everything. Attack paths and the
@@ -426,11 +426,11 @@ Compare reports reads finished report folders and changes none of them.
 | DuckDB spill | Up to 80% of the working directory's free disk |
 | Concurrency | One analysis per process (`CTS_MAX_JOBS` to change) |
 | Upload | 1 GB per upload (`serve --max-upload-mb`) |
-| Compressed input | A `.gz` may expand to 200× its size, minimum 256 MB (`CTS_MAX_GZ_BYTES`); the IOC check of every file applies the same to everything it decompresses inside one input file |
+| Compressed input | A `.gz` may expand to 200× its size, minimum 256 MB (`CTS_MAX_GZ_BYTES`); the indicator check of every file applies the same to everything it decompresses inside one input file |
 | Article previews | 60 pages per run, 800 KB each |
 | Article briefs | 20 articles per run, 18,000 characters each |
 | Explorer | 2,000 hosts, 200 risky paths, 48 outside addresses in the 3D overview; 400 peers per side in focus |
-| Timeline | 20,000 flows, 200 alerts and 400 IOC lookups drawn; 300 flagged AWS calls on the Cloud API rail |
+| Timeline | 20,000 flows, 200 alerts and 400 indicator lookups drawn; 300 flagged AWS calls on the Cloud API rail |
 | AWS CloudTrail | 1,000 flagged calls and 500 callers, identities, keys and resources each listed in `results.json` (all are counted); one event up to 8 MB |
 | Scanner detection | 100 address/port pairs with 70% failed sessions; 200 scanners listed in `results.json` |
 | Sensor warnings | Packet loss of 1% or more; fewer than 2% of sessions answered (at least 500 sessions) |
@@ -448,7 +448,7 @@ downloads are turned off. The only outbound connections are:
 
 | Feature | When | What is sent | Stopped by `CTS_OFFLINE=1` |
 | --- | --- | --- | --- |
-| IOC article previews | On by default, when matched IOCs carry source links | A request for each matched source article page (private addresses are refused) | **Yes** |
+| article previews for indicator matches | On by default, when matched indicators carry source links | A request for each matched source article page (private addresses are refused) | **Yes** |
 | Cloudflare Radar | Only with `CLOUDFLARE_RADAR_API_TOKEN` set, and only when you click **Check Cloudflare Radar** | The one IP or domain you selected, to `api.cloudflare.com` | No |
 | Security Assistant | Only after you choose a non-offline provider | Correlated results, including IPs and hostnames unless redacted | No |
 | Article briefs | Only when you click **Generate article briefs with OpenAI** | Each article page is fetched and its text sent to OpenAI | No |
@@ -469,7 +469,7 @@ wherever you save them and are not encrypted by Cyber Terrain Scout.
 | [DuckDB](https://duckdb.org) | Local SQL engine for de-duplication and correlation. |
 | [Filebeat Zeek module](https://www.elastic.co/guide/en/beats/filebeat/current/filebeat-module-zeek.html) | Field rename table used to restore Zeek records. |
 | [Cloudflare Radar API](https://developers.cloudflare.com/radar/) | Optional ASN, location, rank and category context for one selected indicator. |
-| IOC source articles | Public pages named in your IOC CSV, for previews and optional briefs. |
+| Indicator source articles | Public pages named in your indicator list, for previews and optional briefs. |
 | Anthropic, OpenAI, or your own model server | Optional Security Assistant and article briefs. |
 
 Radar results are context for investigation, not evidence of malicious activity, and do not change

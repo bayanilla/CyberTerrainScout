@@ -35,20 +35,20 @@
   if (hunt.indicators) {
     const from = [];
     if (hunt.files.length) from.push(hunt.files.join(", "));
-    if (hunt.crosscheck) from.push("every IOC any of these reports matched");
+    if (hunt.crosscheck) from.push("every indicator any of these reports matched");
     root.append(el("p", {class: "hint"}, "Re-hunt: looked for " + plural(hunt.indicators, "indicator") +
       " (" + from.join(", plus ") + ") in each report's saved traffic, scan findings and Zeek events."));
   } else if (hunt.crosscheck) {
-    root.append(el("p", {class: "hint"}, "No IOC was matched in these reports, so there was nothing to look for again. " +
-      "Add an IOC CSV to look for indicators in all of them."));
+    root.append(el("p", {class: "hint"}, "No indicator was matched in these reports, so there was nothing to look for again. " +
+      "Add an indicator list to look for indicators in all of them."));
   }
   const tile = (n, label, sub, cls) => el("div", {class: "cmp-tile" + (cls ? " " + cls : "")},
     el("b", {text: n.toLocaleString()}), el("span", {text: label}), el("small", {text: sub}));
   const tiles = el("div", {class: "cmp-tiles"},
-    tile(S.iocs_shared, "IOCs in more than one report", "of " + plural(S.iocs, "IOC") + " seen", S.iocs_shared ? "hot" : ""),
+    tile(S.iocs_shared, "Indicators in more than one report", "of " + plural(S.iocs, "indicator") + " seen", S.iocs_shared ? "hot" : ""),
     tile(S.vulns_shared, "vulnerabilities in more than one report", "of " + plural(S.vulns, "vulnerability", "vulnerabilities") + " found"),
     tile(S.networks, S.networks === 1 ? "network" : "networks", "in " + plural(S.reports, "report")));
-  if (hunt.indicators) tiles.append(tile(S.found_by_hunt, "sightings found by the re-hunt", "the analysis didn't have these IOCs"));
+  if (hunt.indicators) tiles.append(tile(S.found_by_hunt, "sightings found by the re-hunt", "the analysis didn't have these indicators"));
   root.append(tiles);
 
   // -- every network on one Explorer map (combine.py) ----------------------------------------------
@@ -57,7 +57,7 @@
     root.append(el("div", {class: "cmp-explorer"},
       el("a", {href: ex.file, class: "cmp-explorer-link", text: "Open all networks in the Explorer"}),
       el("p", {class: "hint", text: ex.drawn.toLocaleString() + (ex.drawn < ex.hosts ? " of " + ex.hosts.toLocaleString() : "") +
-        " hosts from " + plural(ex.reports, "report") + " on one map, one island per report. Hover a host to see the IOCs " +
+        " hosts from " + plural(ex.reports, "report") + " on one map, one island per report. Hover a host to see the indicators " +
         "and vulnerabilities it shares with the other reports."}),
       ex.notes.map(n => el("p", {class: "hint", text: n}))));
   } else if (ex && ex.notes && ex.notes.length) {
@@ -104,7 +104,7 @@
     return plural(s.hosts, "host") + ": " + shown + (s.hosts > s.related.length ? " (+" + (s.hosts - s.related.length).toLocaleString() + " more in the CSV)" : "");
   }
 
-  // -- item tables (IOCs, vulnerabilities) ------------------------------------------------------
+  // -- item tables (indicators, vulnerabilities) ------------------------------------------------------
   function itemPanel(panel, cfg) {
     const rows = cfg.rows;
     if (!rows.length) { panel.append(el("p", {class: "cmp-empty", text: cfg.none})); return; }
@@ -174,10 +174,10 @@
     hunted ? [el("span", {class: "cmp-strip", "aria-hidden": "true"}, el("span", {class: "cell on hunted"})), " found by the re-hunt, "] : "",
     el("span", {class: "cmp-strip", "aria-hidden": "true"}, el("span", {class: "cell"})), " not in that report. Click a row for the hosts in each report.");
 
-  addTab("iocs", "IOCs (" + S.iocs.toLocaleString() + ")", panel => itemPanel(panel, {
-    rows: data.iocs, noun: "IOC", legend: legend(!!hunt.indicators), none: hunt.indicators || S.iocs ? "No IOC was seen in these reports." :
-      "None of these reports had IOC matches. Add an IOC CSV to look for indicators in all of them.",
-    noneShared: "No IOC is in more than one of these reports. Choose “any number of reports” to see them all.",
+  addTab("iocs", "Indicators (" + S.iocs.toLocaleString() + ")", panel => itemPanel(panel, {
+    rows: data.iocs, noun: "indicator", legend: legend(!!hunt.indicators), none: hunt.indicators || S.iocs ? "No indicator was seen in these reports." :
+      "None of these reports had indicator matches. Add an indicator list to look for indicators in all of them.",
+    noneShared: "No indicator is in more than one of these reports. Choose “any number of reports” to see them all.",
     searchHint: "Search indicator, host or report", kindLabel: "Indicator type", kindAll: "All types",
     kinds: [["ip", "IP addresses"], ["domain", "Domains"], ["url", "URLs"], ["hash", "Hashes"], ["cve", "CVEs"], ["package", "Packages"]],
     kindOf: r => r.type,
@@ -207,7 +207,7 @@
         el("td", {class: "num", text: r.hosts.toLocaleString()}),
         el("td", {}, strip(r.seen)),
         el("td", {}, hunted ? el("span", {class: "badge hunt", text: "re-hunt in " + hunted,
-          title: "Found by the re-hunt in " + plural(hunted, "report") + " analyzed without this IOC"}) :
+          title: "Found by the re-hunt in " + plural(hunted, "report") + " analyzed without this indicator"}) :
           el("span", {class: "hint", text: "when analyzed"}))), detail];
     }}));
 
@@ -252,23 +252,23 @@
       el("td", {text: day(r.generated)}),
       el("td", {class: "num", text: r.hosts.toLocaleString()}),
       el("td", {class: "num", text: r.telemetry_only ? "no scan" : r.findings.toLocaleString()}),
-      el("td", {class: "num", text: r.ioc_matches === null ? "no IOC CSV" : r.ioc_matches.toLocaleString()}),
+      el("td", {class: "num", text: r.ioc_matches === null ? "no indicator list" : r.ioc_matches.toLocaleString()}),
       el("td", {}, r.hunted ? (r.found_by_hunt ? el("span", {class: "badge hunt", text: "+" + r.found_by_hunt + " found"}) : "nothing new") : "not searched",
         r.notes.map(n => el("div", {class: "hint", text: n}))))));
     panel.append(el("div", {class: "cmp-scroll"}, el("table", {class: "cmp-table"}, el("thead", {}, el("tr", {},
-      ["#", "Report", "Network", "Analyzed", "Hosts", "Findings", "IOC matches when analyzed", "Re-hunt"].map(h => el("th", {scope: "col", text: h})))), body)));
+      ["#", "Report", "Network", "Analyzed", "Hosts", "Findings", "Indicator matches when analyzed", "Re-hunt"].map(h => el("th", {scope: "col", text: h})))), body)));
   });
 
   // -- notes and downloads ---------------------------------------------------------------------
   root.append(el("section", {class: "cmp-notes"},
     el("h2", {text: "How to read this"}),
     el("ul", {},
-      el("li", {text: "Reports: how many of the compared reports show the IOC or vulnerability. Networks: how many different networks those reports cover."}),
+      el("li", {text: "Reports: how many of the compared reports show the indicator or vulnerability. Networks: how many different networks those reports cover."}),
       el("li", {text: "Hosts: related hosts added up over the reports. Internal addresses repeat between networks, so the same address in two reports can be two different machines."}),
-      el("li", {text: "IOC matches are exact matches to the indicator lists, not proof of malicious activity. The re-hunt uses each report's saved data and the same rules as the analysis."}),
+      el("li", {text: "Indicator matches are exact matches to the indicator lists, not proof of malicious activity. The re-hunt uses each report's saved data and the same rules as the analysis."}),
       data.notes.map(n => el("li", {text: n}))),
     el("p", {}, "Download: ",
-      el("a", {href: "ioc_overlap.csv", download: true, text: "IOCs (CSV)"}), " · ",
+      el("a", {href: "ioc_overlap.csv", download: true, text: "Indicators (CSV)"}), " · ",
       el("a", {href: "vulnerability_overlap.csv", download: true, text: "vulnerabilities (CSV)"}), " · ",
       el("a", {href: "comparison.json", download: true, text: "everything (JSON)"}),
       el("span", {class: "hint", text: " — one row per item per report, with every related host."})),

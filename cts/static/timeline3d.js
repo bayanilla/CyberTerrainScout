@@ -34,7 +34,7 @@ const CALLS = ((CL && CL.flagged) || []).map(f => ({f, h: (Date.parse(f.ts) - T0
   .filter(c => c.h >= 0 && c.h <= HRS);
 const callHost = c => nodeIdx.has(c.f.ip) ? nodeIdx.get(c.f.ip) : -1;
 const callText = f => `${f.title}: ${f.event}${f.count > 1 ? ' ×' + f.count : ''} by ${f.identity || '?'} from ${f.ip || f.caller || '?'}`;
-// pin to case (casepin.js, only when served for an open case): offer the alert ("a:k"), IOC lookup ("l:k") or flagged call ("c:k") just clicked
+// pin to case (casepin.js, only when served for an open case): offer the alert ("a:k"), indicator lookup ("l:k") or flagged call ("c:k") just clicked
 function offerPin(ev) {
   if (!window.VSPin) return;
   const t = ev[0], k = +ev.slice(2), a = t === 'a' ? T.alerts[k] : t === 'l' ? T.ioc_lookups[k] : null, c = t === 'c' ? CALLS[k] : null;
@@ -67,8 +67,8 @@ root.innerHTML = `<canvas id="tl-canvas" aria-label="Flows over time"></canvas><
 const $ = id => document.getElementById(id);
 $('tl-sub').textContent = `${fmt(0)} → ${fmt(T.hours)} · ${T.flows.length.toLocaleString()} flows drawn` + (T.sampled ? ` (sample of ${T.total.toLocaleString()})` : '')
   + (T.hidden ? ` · ${T.hidden.toLocaleString()} with an unreadable address not drawn` : '');
-$('tl-legend').innerHTML = [[COL.pink, 'To/from an alert or IOC address'], [COL.cyan, 'Inbound from internet'], [COL.violet, 'Outbound to internet'],
-  [COL.orange, 'Direct between subnets'], [COL.internal, 'Within a subnet or to shared services'], [COL.blocked, 'Blocked or failed'], [COL.crit, 'IPS alert', 'ring'], [COL.pink, 'IOC domain lookup', 'dot']].concat(CALLS.length ? [[COL.crit, 'Flagged AWS API call (Cloud API band)', 'dot']] : [])
+$('tl-legend').innerHTML = [[COL.pink, 'To/from an alert or indicator address'], [COL.cyan, 'Inbound from internet'], [COL.violet, 'Outbound to internet'],
+  [COL.orange, 'Direct between subnets'], [COL.internal, 'Within a subnet or to shared services'], [COL.blocked, 'Blocked or failed'], [COL.crit, 'IPS alert', 'ring'], [COL.pink, 'Indicator domain lookup', 'dot']].concat(CALLS.length ? [[COL.crit, 'Flagged AWS API call (Cloud API band)', 'dot']] : [])
   .map(([c, t, k]) => `<span><i class="${k || ''}" style="--c:${hex(c)}"></i>${t}</span>`).join('') + '<span class="cal">Drag: rotate · right-drag or Shift-drag: pan · middle-drag: up/down · scroll: zoom</span>';
 
 // ---------------------------------------------------------------- scene (built on first open)
@@ -218,7 +218,7 @@ function build() {
     if (k % every === 0) label(when(h).toUTCString().slice(0, 11), tx(h), -R - 22, 0, 'day'); }
   allLines = segs(f => !(f[4] & 2), .16);
   flagLines = segs(f => f[4] & 2, 1);
-  // IPS alerts as rings around the tunnel; IOC domain lookups as dots on the host's lane
+  // IPS alerts as rings around the tunnel; indicator domain lookups as dots on the host's lane
   const ringGeo = new THREE.TorusGeometry(R + 4, 1.1, 6, 96).rotateY(Math.PI / 2);
   const am = new THREE.InstancedMesh(ringGeo, new THREE.MeshBasicMaterial(), Math.max(1, T.alerts.length)); am.count = T.alerts.length;
   const m4 = new THREE.Matrix4();
@@ -232,9 +232,9 @@ function build() {
   if (T.ioc_lookups.length) {
     const im = new THREE.InstancedMesh(new THREE.SphereGeometry(2.2, 10, 8), new THREE.MeshBasicMaterial({color: COL.pink}), T.ioc_lookups.length);
     T.ioc_lookups.forEach(([h, hi], k) => { m4.makeTranslation(...ptAt(hi, h)); im.setMatrixAt(k, m4); });
-    scene.add(im); pick.push({obj: im, info: k => { const [h, hi, q] = T.ioc_lookups[k]; return `<b class="bad">IOC domain lookup</b> · ${fmt(h)}<br>${esc(hostName(hi))} asked for <span class="mono">${esc(q)}</span>${isNode(hi) ? '<br>Click to open the host' : ''}`; },
+    scene.add(im); pick.push({obj: im, info: k => { const [h, hi, q] = T.ioc_lookups[k]; return `<b class="bad">Indicator domain lookup</b> · ${fmt(h)}<br>${esc(hostName(hi))} asked for <span class="mono">${esc(q)}</span>${isNode(hi) ? '<br>Click to open the host' : ''}`; },
       click: k => { offerPin('l:' + k); if (isNode(T.ioc_lookups[k][1])) openHost(N[T.ioc_lookups[k][1]].id); }});
-    const [h, hi, q] = T.ioc_lookups[0], nAll = T.ioc_lookups_total || T.ioc_lookups.length; const p = ptAt(hi, h); label(`IOC lookups: ${q}` + (nAll > 1 ? ` (${nAll.toLocaleString()}×)` : ''), p[0], p[1] - 10, p[2], 'hot');
+    const [h, hi, q] = T.ioc_lookups[0], nAll = T.ioc_lookups_total || T.ioc_lookups.length; const p = ptAt(hi, h); label(`Indicator lookups: ${q}` + (nAll > 1 ? ` (${nAll.toLocaleString()}×)` : ''), p[0], p[1] - 10, p[2], 'hot');
   }
   if (CALLS.length) {
     // the Cloud API band: a rail under the tunnel, one marker per flagged call, high severity nearest
@@ -284,9 +284,9 @@ function setWindow(h) {
     + (real != null ? `<div class="row"><span>Flows in the run, this window</span><b>≈ ${real.toLocaleString()}</b></div>` : '')
     + (T.sampled ? '<p class="tl-note">The counts below are of the flows drawn.</p>' : '')
     + `<div class="row"><span>Inbound from internet</span><b>${c(f => f[1] < 0)}</b></div><div class="row"><span>Outbound to internet</span><b>${c(f => f[2] < 0)}</b></div>`
-    + `<div class="row"><span>Blocked or failed</span><b>${c(f => f[4] & 1)}</b></div><div class="row"><span>Alert or IOC address</span><b style="color:var(--pink)">${c(f => f[4] & 2)}</b></div>`
+    + `<div class="row"><span>Blocked or failed</span><b>${c(f => f[4] & 1)}</b></div><div class="row"><span>Alert or indicator address</span><b style="color:var(--pink)">${c(f => f[4] & 2)}</b></div>`
     + (telemetryOnly ? '' : `<div class="row"><span>Onto a vulnerable port</span><b>${c(f => f[4] & 4)}</b></div>`)
-    + (evs.length ? `<h3 style="margin-top:10px">Events (${evs.length})</h3><div class="tl-evs">${evs.slice(0, 200).map(e => e.html).join('')}</div>` : `<p>No alerts${CALLS.length ? ', flagged AWS calls' : ''} or IOC lookups in this window.</p>`);
+    + (evs.length ? `<h3 style="margin-top:10px">Events (${evs.length})</h3><div class="tl-evs">${evs.slice(0, 200).map(e => e.html).join('')}</div>` : `<p>No alerts${CALLS.length ? ', flagged AWS calls' : ''} or indicator lookups in this window.</p>`);
   $('tl-win').querySelectorAll('[data-alert]').forEach(b => b.onclick = () => { const a = T.alerts[+b.dataset.alert]; if (isNode(a[1])) openHost(N[a[1]].id); });
   $('tl-win').querySelectorAll('[data-host]').forEach(b => b.onclick = () => openHost(b.dataset.host));
   if (window.VSPin) $('tl-win').querySelectorAll('[data-ev]').forEach(b => b.addEventListener('click', () => offerPin(b.dataset.ev)));
@@ -300,10 +300,10 @@ function setupSide() {
   root.querySelectorAll('.tl-winbtns button').forEach(b => b.onclick = () => { WIN = +b.dataset.w; sc.max = Math.max(0, HRS - WIN); markW(); setWindow(Math.min(+sc.value, +sc.max)); });
   markW(); setWindow(+sc.value);
   const notes = [];
-  if (T.sampled) notes.push(`This run has ${T.total.toLocaleString()} flows, more than can be drawn. Flows to or from an alert or IOC address, then blocked flows, are kept first (up to half the budget), each picked at random across the whole run; the rest is a fixed random sample.`);
+  if (T.sampled) notes.push(`This run has ${T.total.toLocaleString()} flows, more than can be drawn. Flows to or from an alert or indicator address, then blocked flows, are kept first (up to half the budget), each picked at random across the whole run; the rest is a fixed random sample.`);
   if (MORE.length) notes.push(`${MORE.length.toLocaleString()} internal host${MORE.length > 1 ? 's are' : ' is'} not in the network view; ${MORE.length > 1 ? 'their' : 'its'} traffic is still drawn on ${MORE.length > 1 ? 'their' : 'its'} subnet's lane.`);
   if ((T.alerts_total || 0) > T.alerts.length) notes.push(`${T.alerts.length} of ${T.alerts_total.toLocaleString()} IPS alerts are shown, spread over the whole run (alerts that were not blocked first).`);
-  if ((T.ioc_lookups_total || 0) > T.ioc_lookups.length) notes.push(`${T.ioc_lookups.length} of ${T.ioc_lookups_total.toLocaleString()} IOC lookups are shown, spread over the whole run.`);
+  if ((T.ioc_lookups_total || 0) > T.ioc_lookups.length) notes.push(`${T.ioc_lookups.length} of ${T.ioc_lookups_total.toLocaleString()} indicator lookups are shown, spread over the whole run.`);
   const un = T.untimed || [];
   $('tl-sample').innerHTML = notes.map(n => `<p>${esc(n)}</p>`).join('')
     + (un.length ? `<h3 style="margin-top:10px">Alerts with no time (${(T.untimed_total || un.length).toLocaleString()})</h3><p>The log gave no timestamp, so they are not placed on the tunnel.</p>`
