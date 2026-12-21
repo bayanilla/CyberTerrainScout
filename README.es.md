@@ -24,10 +24,6 @@ Los datos del ejemplo son sintéticos. Puedes ver las capturas o descargar el re
 
 **Resumen ejecutivo:** identifica qué conviene revisar primero.
 
-[![Informe técnico con hallazgos, evidencia y calidad de los datos](screenshots/technical_dark.png)](screenshots/technical_dark.png)
-
-**Informe técnico:** consulta la evidencia y las brechas de cobertura.
-
 ## Haz una evaluación local
 
 1. [Instala desde el código fuente](docs/es/INICIO.md#instalación-desde-el-código-fuente) y prueba primero con datos sintéticos.
