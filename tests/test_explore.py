@@ -377,6 +377,18 @@ class ExploreTests(unittest.TestCase):
         self.assertIn('id="timeline-view"', page)
         self.assertIn("window.VFTimeline", page)
 
+    def test_timeline_flat_layout(self):
+        # the flat layout is defined before timeline3d.js starts it with the unpacked data, and needs no WebGL
+        page = explore.html(self.data)
+        self.assertIn("window.VFTimeline2D = function", page)
+        self.assertLess(page.index("window.VFTimeline2D = function"), page.index("window.VFTimeline = "))
+        self.assertIn('data-mode="flat"', page)
+        self.assertIn('id="tl2d"', page)
+        flat = explore._read("timeline2d.js")
+        self.assertNotIn("THREE.", flat)
+        self.assertNotIn("vfWhenReady", flat)
+        self.assertNotIn("VF_DATA", flat)
+
     def test_host_search_also_matches_traffic(self):
         # the host search finds hosts by the outside addresses and peers in their lists, and asks the
         # server for the full lists when the page has one

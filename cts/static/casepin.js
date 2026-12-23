@@ -33,6 +33,22 @@ async function send(item) {
     show(r.ok ? (j.added === false ? `Already pinned to ${C.id}` : `Pinned to ${C.id}`) : (j.error || `Could not pin (${r.status}).`));
   } catch (_) { show('Could not reach Cyber Terrain Scout to pin.'); }
 }
+// several at once (the Timeline's event table): one reason for all of them, posted one after another
+async function sendMany(items) {
+  items = items.filter(i => i && i.value); if (!items.length) return;
+  const why = prompt(`Why pin these ${items.length} to ${C.id}? (optional)`, '');
+  if (why === null) return;
+  let added = 0, had = 0, failed = 0;
+  for (const item of items) {
+    try {
+      const r = await fetch(`/cases/${encodeURIComponent(C.id)}/pin.json`, {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({csrf: C.csrf, kind: item.kind, value: item.value, why, when: item.when || '', source: C.run})});
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) failed++; else if (j.added === false) had++; else added++;
+    } catch (_) { failed++; }
+  }
+  show(`Pinned ${added} to ${C.id}` + (had ? `, ${had} already there` : '') + (failed ? `, ${failed} could not be pinned` : ''));
+}
 const iso = t => { const d = new Date(t); return isNaN(d) ? '' : d.toISOString().replace(/\.\d{3}Z$/, 'Z'); };
 // the first time an IPS alert with this name was seen, from the Timeline's data
 function alertTime(name) {
@@ -72,6 +88,7 @@ window.VSPin = {
   host: ip => button({kind: 'host', value: ip}),
   entity: e => button(ofEntity(e)),
   // the Timeline: offer what was just clicked (kind 'alert' or 'event', with its time)
+  many: items => sendMany(items.map(i => ({kind: i.kind, value: i.value, when: iso(i.when)}))),
   offer: (kind, value, when) => show(`${kind === 'alert' ? 'Alert' : 'Event'}: ${value}`, {kind, value, when: iso(when)}),
 };
 })();
