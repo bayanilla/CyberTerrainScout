@@ -1,17 +1,16 @@
 """Hayabusa timelines: the Windows event log alerts that Yamato Security's Hayabusa writes.
 
 Hayabusa (https://github.com/Yamato-Security/hayabusa) reads Windows .evtx files and writes one row per
-event that one of its detection rules matched. CTS never runs Hayabusa code in its own process; it
-reads the timeline Hayabusa wrote, either by the Hayabusa container next to CTS (cts/evtx.py) or by
-an analyst who ran ``hayabusa dfir-timeline`` themselves and added the file.
+event that one of its detection rules matched. CTS does not run, ship or call Hayabusa: it only reads
+a timeline file that was made with it elsewhere and added to the inputs.
 
 Inputs recognised (plain or ``.gz``):
 
-* JSONL, one alert per line (``dfir-timeline -t jsonl``), the format the Hayabusa container writes;
-* JSON (``-t json``): the same objects, one after another, each spread over several lines;
-* CSV (the default ``dfir-timeline`` output), where ``Details`` is ``Key: value ¦ Key: value``.
+* JSONL, one alert per line;
+* JSON: the same objects, one after another, each spread over several lines (or in an array);
+* CSV, where ``Details`` is ``Key: value ¦ Key: value``.
 
-Any output profile works; ``super-verbose`` is best, since it is the one that carries ``RuleAuthor``.
+Any output profile is read; ``RuleAuthor`` is kept when the timeline has it.
 The detection rules are under the Detection Rule License 1.1, which asks that alerts built from a
 rule match keep the rule's author: the author is kept with every alert and shown wherever it is.
 

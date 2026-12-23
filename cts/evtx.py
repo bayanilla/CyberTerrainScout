@@ -1,10 +1,8 @@
-"""Windows event logs (.evtx): recognised and skipped with a note, since CTS reads Hayabusa's timeline instead.
+"""Windows event logs (.evtx): recognised and left out with a note, since CTS does not read them.
 
-Cyber Terrain Scout does not read .evtx files, and does not run or ship Hayabusa. An analyst who has
-Windows event logs runs Hayabusa (https://github.com/Yamato-Security/hayabusa) separately and adds
-the timeline it writes; parsers/hayabusa.py reads it. An .evtx file among the inputs (recognised by
-its first bytes, ``ElfFile\\0``, not its name) is left out of the analysis with a note that says so,
-rather than being read as text by the fallback reader.
+Cyber Terrain Scout reads Hayabusa's timeline output (parsers/hayabusa.py), not .evtx files. An .evtx
+file among the inputs (recognised by its first bytes, ``ElfFile\\0``, not its name) is left out of the
+analysis with a note that says so, rather than being read as text by the fallback reader.
 """
 from __future__ import annotations
 
@@ -13,9 +11,8 @@ import os
 from .schema import ParseStats
 
 MAGIC = b"ElfFile\x00"
-COMMAND = "hayabusa dfir-timeline -d <folder of .evtx> -t jsonl -p super-verbose -w -U -O -o timeline.jsonl"
-SKIPPED = ("Windows event log not analyzed: Cyber Terrain Scout reads Hayabusa's timeline, not .evtx files. "
-           f"Run Hayabusa on the logs (`{COMMAND}`) and add timeline.jsonl to the inputs.")
+SKIPPED = ("Windows event log (.evtx) not analyzed: Cyber Terrain Scout does not read .evtx files. "
+           "It reads Hayabusa timeline output (JSONL, JSON or CSV).")
 
 
 def is_evtx(path: str) -> bool:
@@ -28,7 +25,7 @@ def is_evtx(path: str) -> bool:
 
 
 def skipped(paths: list[str], labels: dict[str, str] | None = None) -> list[ParseStats]:
-    """One stats row per .evtx file, each with the note that says how to analyze it."""
+    """One stats row per .evtx file, each with the note that says it was not read."""
     labels = labels or {}
     rows = []
     for path in paths:

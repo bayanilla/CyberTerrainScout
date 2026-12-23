@@ -97,7 +97,7 @@ def _run_inputs(paths, outdir, cfg, overrides, article_previews, article_preview
                   workdir=workdir, skew_seconds=cfg.dedup_skew_seconds, budget=budget,
                   on_file=lambda s: tell({"stage": "file", "file": s.file, "format": s.fmt, "kept": s.kept}),
                   labels=labels)
-        ds.stats[:0] = capture_stats + evtx.skipped(event_logs, labels)   # .evtx: run Hayabusa, add its timeline
+        ds.stats[:0] = capture_stats + evtx.skipped(event_logs, labels)   # .evtx are not read; noted
     finally:
         if zeek_dir:
             shutil.rmtree(zeek_dir, ignore_errors=True)

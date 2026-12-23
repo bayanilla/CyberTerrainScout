@@ -15,22 +15,15 @@ All times are **UTC**, without a zone marker. Empty values are NULL.
 
 ## Where the rows come from
 
-CTS does not read `.evtx` files itself. [Hayabusa](https://github.com/Yamato-Security/hayabusa)
-(Yamato Security) read them, in its own container next to CTS or as a program on this computer, and
-wrote one row per event that one of its detection rules matched:
-
-```sh
-hayabusa dfir-timeline -d <folder of .evtx> -t jsonl -p super-verbose -w -U -O -m informational -o timeline.jsonl
-```
-
-A Hayabusa timeline made elsewhere (JSONL, JSON or CSV, any output profile) is read the same way.
-Only events a rule matched are here, not every event in the logs: Hayabusa's informational rules
-cover the common ones (logons, process starts, Sysmon network connections), so a timeline at the
-`informational` level is close to complete for the events that matter in an investigation.
+The rows come from a [Hayabusa](https://github.com/Yamato-Security/hayabusa) (Yamato Security)
+timeline that was added to the run: one row per Windows event that one of Hayabusa's detection rules
+matched (JSONL, JSON or CSV, any output profile). CTS does not read `.evtx` files or run Hayabusa.
+Only events a rule matched are here, not every event in the logs; a timeline that includes
+informational alerts also has the common events (logons, process starts, Sysmon network connections).
 
 The rules are under the [Detection Rule License 1.1](https://github.com/Yamato-Security/hayabusa-rules/blob/main/LICENSE.md),
 which asks that alerts based on a rule keep the rule's author: keep `rule_author` with any alert you
-pass on.
+pass on. It is empty when the timeline's output profile did not include `RuleAuthor`.
 
 ## win_detections
 
