@@ -18,6 +18,12 @@ Submitting network telemetry and a vulnerability scan, the analysis steps, and t
 
 ## Explorer and Security Assistant
 
+### Timeline (flat layout)
+
+<a href="explorer_timeline_flat.jpg"><img src="explorer_timeline_flat.jpg" alt="Explorer Timeline in the flat layout on the ARTEX sample: activity strip, host rows and event table" width="800"></a>
+
+The ARTEX sample zoomed to the first eight hours: the activity strip with the stretch shown, host rows with alerts first in the order they got involved, and the event table in step with the chart.
+
 ### Security Assistant drawer
 
 <a href="security_assistant.jpg"><img src="security_assistant.jpg" alt="Explorer focused on web01 with a Security Assistant conversation open" width="800"></a>
