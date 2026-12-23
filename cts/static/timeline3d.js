@@ -8,9 +8,11 @@ vfWhenReady(function (D) {   // starts once vf_data.js has unpacked the data
 'use strict';
 const T = D.timeline, root = document.getElementById('timeline-view'), openBtn = document.getElementById('btn-timeline');
 if (!root || !openBtn) return;
-const supported = (() => { try { const c = document.createElement('canvas'); return !!(window.THREE && window.WebGL2RenderingContext && c.getContext('webgl2')); } catch (_) { return false; } })();   // three.js r163+ needs WebGL 2
+const supported0 = (() => { try { const c = document.createElement('canvas'); return !!(window.THREE && window.WebGL2RenderingContext && c.getContext('webgl2')); } catch (_) { return false; } })();   // three.js r163+ needs WebGL 2
 if (window.THREE && THREE.ColorManagement) THREE.ColorManagement.enabled = false;   // colours as written, like r149
-if (!T || !T.flows || !T.flows.length) { openBtn.hidden = true; return; }   // the flat mode needs no WebGL; the tunnel does
+// the flat layout needs no WebGL and also shows Windows (Hayabusa) alerts alone; the tunnel needs WebGL 2 and flows
+if (!T || !((T.flows || []).length || (T.windows || []).length)) { openBtn.hidden = true; return; }
+const supported = supported0 && (T.flows || []).length > 0;
 openBtn.hidden = false;
 const apTimeline = document.querySelector('#attack-paths .ap-seg [data-view="timeline"]');   // the switcher inside Attack paths
 if (apTimeline) apTimeline.hidden = false;
@@ -70,9 +72,10 @@ root.innerHTML = `<canvas id="tl-canvas" aria-label="Flows over time"></canvas><
 <div id="tl-tip" hidden></div></div>`;
 const $ = id => document.getElementById(id);
 const ABOUT = {'3d': `Time runs <b>left to right</b> along the tunnel. Each lane on the wall is a subnet and the <b>internet</b> is the outer band on top. Every flow is a <b>chord</b> drawn at the moment it happened, so you can read the order of events: first contact, the exploit alert, the callback out, and anything that repeats on a schedule. <b>Rings</b> are IPS alerts.${CALLS.length ? ' <b>Diamonds</b> on the Cloud API rail under the tunnel are AWS calls the built-in rules flagged, with a stalk up to the host they came from when it is drawn here.' : ''} Drag the window in the side panel to light up one stretch of time.`,
-  flat: `Time runs <b>left to right</b>. The <b>strip</b> at the top is the whole run: flows per stretch of time, by kind; the box on it is the stretch shown below. Drag on the strip, or across the rows, to zoom in; double-click the strip or press 0 for the whole run. Each <b>row</b> is a host or outside address: the ones with alerts or indicator lookups come first, in the order they got involved, then the busiest of the rest. Bars are its flows, coloured by the most telling kind; <b>◆</b> are IPS alerts (outline: blocked), <b>●</b> indicator lookups${CALLS.length ? ', <b>■</b> flagged AWS calls' : ''}. The <b>event table</b> lists the events in the stretch shown; click one to find it on the chart, click a row's name to list only its events.`};
-$('tl-sub').textContent = `${fmt(0)} → ${fmt(T.hours)} · ${T.flows.length.toLocaleString()} flows drawn` + (T.sampled ? ` (sample of ${T.total.toLocaleString()})` : '')
-  + (T.hidden ? ` · ${T.hidden.toLocaleString()} with an unreadable address not drawn` : '');
+  flat: `Time runs <b>left to right</b>. The <b>strip</b> at the top is the whole run: flows per stretch of time, by kind; the box on it is the stretch shown below. Drag on the strip, or across the rows, to zoom in; double-click the strip or press 0 for the whole run. Each <b>row</b> is a host or outside address: the ones with alerts or indicator lookups come first, in the order they got involved, then the busiest of the rest. Bars are its flows, coloured by the most telling kind; <b>◆</b> are IPS alerts (outline: blocked), <b>●</b> indicator lookups${CALLS.length ? ', <b>■</b> flagged AWS calls' : ''}${(T.windows || []).length ? ', <b>▲</b> Windows event log alerts from Hayabusa, coloured by level (the tunnel does not show them)' : ''}. The <b>event table</b> lists the events in the stretch shown; click one to find it on the chart, click a row's name to list only its events.`};
+$('tl-sub').textContent = `${fmt(0)} → ${fmt(T.hours)}` + (T.flows.length ? ` · ${T.flows.length.toLocaleString()} flows drawn` : '') + (T.sampled ? ` (sample of ${T.total.toLocaleString()})` : '')
+  + (T.hidden ? ` · ${T.hidden.toLocaleString()} with an unreadable address not drawn` : '')
+  + ((T.windows || []).length ? ` · ${T.windows.length.toLocaleString()} Windows alerts` + (T.windows_total > T.windows.length ? ` (the ${T.windows.length.toLocaleString()} highest of ${T.windows_total.toLocaleString()})` : '') : '');
 $('tl-legend').innerHTML = [[COL.pink, 'To/from an alert or indicator address'], [COL.cyan, 'Inbound from internet'], [COL.violet, 'Outbound to internet'],
   [COL.orange, 'Direct between subnets'], [COL.internal, 'Within a subnet or to shared services'], [COL.blocked, 'Blocked or failed'], [COL.crit, 'IPS alert', 'ring'], [COL.pink, 'Indicator domain lookup', 'dot']].concat(CALLS.length ? [[COL.crit, 'Flagged AWS API call (Cloud API band)', 'dot']] : [])
   .map(([c, t, k]) => `<span><i class="${k || ''}" style="--c:${hex(c)}"></i>${t}</span>`).join('') + '<span class="cal">Drag: rotate · right-drag or Shift-drag: pan · middle-drag: up/down · scroll: zoom</span>';

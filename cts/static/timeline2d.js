@@ -6,6 +6,9 @@
 //   * host rows, the ones with alerts, indicator lookups or flagged cloud calls first, in the order they
 //     first got involved, then the busiest of the rest; each row shows its traffic as bars (flows per
 //     few pixels of time, coloured by the most telling kind) and its events as markers;
+//   * Windows event log alerts (Hayabusa, T.windows) as ▲ markers on the row of the host the computer
+//     was tied to, or on a row of their own for a computer with no address; each keeps its rule's
+//     author, as the rules' licence (DRL 1.1) asks;
 //   * an event table under the chart that stays in step with it: it lists the events in the stretch
 //     shown, sorts, filters, exports to CSV and, in a case, pins several events at once.
 // This file only defines window.VFTimeline2D; timeline3d.js calls it with the data and helpers it
@@ -39,7 +42,7 @@ function kindOf(s, d, f) {
   if (d < 0) return 2; if (s < 0) return 3;
   return subnetOf(s) !== subnetOf(d) && !isHub(s) && !isHub(d) ? 1 : 5;
 }
-const FL = T.flows, NF = FL.length, fk = new Uint8Array(NF);
+const FL = T.flows || [], NF = FL.length, fk = new Uint8Array(NF);
 for (let i = 0; i < NF; i++) fk[i] = kindOf(FL[i][1], FL[i][2], FL[i][4]);
 
 // ---------------------------------------------------------------- rows (hosts and outside addresses)
@@ -51,7 +54,8 @@ function row(key) {
     const ext = typeof key === 'string' || key < 0;
     const ip = typeof key === 'string' ? key.slice(2) : key < 0 ? T.ext[-key - 1][0] : isNode(key) ? nodeId(key) : hostName(key);
     const name = typeof key === 'string' ? ip : hostName(key);
-    r = {key, ext, ip, name, sub: typeof key === 'string' ? 'no flows drawn' : ext ? 'internet' : subnetOf(key) || '', flows: [], ev: [], first: Infinity, flagged: typeof key === 'number' && key < 0 && !!T.ext[-key - 1][1]};
+    const win = typeof key === 'string' && key.startsWith('w:');
+    r = {key, ext: ext && !win, ip, name, sub: win ? 'Windows · no address' : typeof key === 'string' ? 'no flows drawn' : ext ? 'internet' : subnetOf(key) || '', flows: [], ev: [], first: Infinity, flagged: typeof key === 'number' && key < 0 && !!T.ext[-key - 1][1]};
     r.label = name === ip ? ip : `${name} · ${ip}`;
     rows.set(key, r);
   }
@@ -80,23 +84,41 @@ CALLS.forEach((c, k) => {
     dst: f.ip || f.caller || '?', what: `${f.title}: ${f.event}${f.count > 1 ? ' ×' + f.count : ''}`, full: 'AWS ' + callText(f),
     rows: [hi >= 0 ? hi : 'cloud'], host: isNode(hi) ? nodeId(hi) : null, sev: f.severity});
 });
+// Hayabusa level ranks: 0 informational, 1 low, 2 medium, 3 high, 4 critical, 5 emergency
+const LEVELS = ['Informational', 'Low', 'Medium', 'High', 'Critical', 'Emergency'];
+const LEVEL_COL = [COL.blocked, COL.cyan, 0xffd23f, COL.orange, COL.crit, COL.crit];
+const WIN = T.windows || [], computers = new Map();
+WIN.forEach((w, k) => {
+  const [h, hr, comp, rank, title, author, chan, eid, det, tags] = w;
+  const key = hr != null ? hr : 'w:' + (comp || '?');
+  if (hr != null && comp) computers.set(hr, comp);
+  EV.push({id: 'w:' + k, kind: 'windows', h, live: rank >= 3, rank, status: LEVELS[rank] || 'Informational', src: comp || '?',
+    dst: `${chan || '?'}${eid != null ? ' ' + eid : ''}`, what: `${title} (rule by ${author || 'unknown'})`,
+    full: `${title} on ${comp || '?'} (${LEVELS[rank] || ''}; rule by ${author || 'unknown'})`, det, tags, author,
+    rows: [key], host: typeof hr === 'number' && isNode(hr) ? nodeId(hr) : null});
+});
 EV.sort((a, b) => a.h - b.h);
 EV.forEach((e, i) => { e.i = i; });
 if (CALLS.some(c => callHost(c) < 0)) { const r = {key: 'cloud', ext: true, ip: 'AWS', name: 'AWS Cloud API', label: 'AWS Cloud API (no host drawn)', sub: 'cloud', flows: [], ev: [], first: Infinity}; rows.set('cloud', r); }
 for (const e of EV) for (const k of new Set(e.rows)) { const r = row(k); r.ev.push(e); r.first = Math.min(r.first, e.h); }
+// a host the Windows alerts were tied to is named by its computer name when the network data gave it none
+for (const [hr, comp] of computers) { const r = rows.get(hr); if (r && r.name === r.ip) { r.name = comp; r.label = `${comp} · ${r.ip}`; } }
 for (const r of rows.values()) { r.flows.sort((a, b) => FL[a][0] - FL[b][0]); r.t = Float64Array.from(r.flows, i => FL[i][0]); r.live = r.ev.some(e => e.live); }
 // rows with events first, in the order they first got involved (reads as the story), then by traffic
 const ORDER = [...rows.values()].sort((a, b) => (b.ev.length > 0) - (a.ev.length > 0) || a.first - b.first || b.flows.length - a.flows.length || (a.ip < b.ip ? -1 : 1));
 const nInvolved = ORDER.filter(r => r.ev.length).length;
 
 // ---------------------------------------------------------------- page
-const ICON = {alert: '◆', lookup: '●', cloud: '■'};
+const ICON = {alert: '◆', lookup: '●', cloud: '■', windows: '▲'};
+const wMax = WIN.reduce((m, w) => Math.max(m, w[3]), 0);
 root.innerHTML = `<div class="t2-bar">
   <input id="t2-q" type="search" placeholder="Filter by host, IP or text" aria-label="Filter rows and events by host, IP or text" autocomplete="off">
   <span class="t2-kinds" role="group" aria-label="Event kinds">
-    <label><input type="checkbox" data-k="alert" checked> IPS alerts</label>
+    ${T.alerts.length ? '<label><input type="checkbox" data-k="alert" checked> IPS alerts</label>' : ''}
     ${T.ioc_lookups.length ? '<label><input type="checkbox" data-k="lookup" checked> Indicator lookups</label>' : ''}
     ${CALLS.length ? '<label><input type="checkbox" data-k="cloud" checked> AWS calls</label>' : ''}
+    ${WIN.length ? `<label title="Windows event log alerts from Hayabusa"><input type="checkbox" data-k="windows" checked> Windows alerts</label>
+      <select id="t2-wlevel" aria-label="Lowest Windows alert level shown">${LEVELS.slice(0, 4).map((l, i) => `<option value="${i}"${i === (wMax >= 1 ? 1 : 0) ? ' selected' : ''}>${i ? l + ' and above' : 'All levels'}</option>`).join('')}</select>` : ''}
     <label title="Hide IPS alerts the firewall or IPS blocked"><input type="checkbox" id="t2-hideblk"> Hide blocked</label>
     <label title="Show only hosts and addresses with an event"><input type="checkbox" id="t2-involved"${nInvolved ? '' : ' disabled'}> Only involved hosts</label>
   </span>
@@ -110,7 +132,7 @@ root.innerHTML = `<div class="t2-bar">
 <div class="t2-rows" id="t2-rows" tabindex="0" aria-label="Hosts over time; drag across to zoom, Ctrl or Alt + scroll to zoom, Shift + scroll to move in time">
   <div id="t2-spacer"></div><canvas id="t2-lanes"></canvas></div>
 <div class="t2-more" id="t2-more" hidden></div>
-<div class="t2-legend">${KINDS.map(k => `<span><i style="--c:${hex(k.c)}"></i>${k.t}</span>`).join('')}<span><b style="color:${hex(COL.crit)}">◆</b> IPS alert (outline: blocked)</span>${T.ioc_lookups.length ? `<span><b style="color:${hex(COL.pink)}">●</b> Indicator lookup</span>` : ''}${CALLS.length ? `<span><b style="color:${hex(COL.orange)}">■</b> Flagged AWS call</span>` : ''}</div>
+<div class="t2-legend">${(NF ? KINDS : []).map(k => `<span><i style="--c:${hex(k.c)}"></i>${k.t}</span>`).join('')}${T.alerts.length ? `<span><b style="color:${hex(COL.crit)}">◆</b> IPS alert (outline: blocked)</span>` : ''}${T.ioc_lookups.length ? `<span><b style="color:${hex(COL.pink)}">●</b> Indicator lookup</span>` : ''}${CALLS.length ? `<span><b style="color:${hex(COL.orange)}">■</b> Flagged AWS call</span>` : ''}${WIN.length ? `<span><b style="color:${hex(COL.crit)}">▲</b> Windows alert (Hayabusa; colour by level)</span>` : ''}</div>
 <section class="t2-table" aria-label="Events">
   <div class="t2-thead"><h3>Events <span id="t2-count"></span></h3>
     <label title="List only the events in the stretch of time shown above"><input type="checkbox" id="t2-inview" checked> Only in the time shown</label>
@@ -125,7 +147,7 @@ root.innerHTML = `<div class="t2-bar">
 <div id="t2-tip" class="t2-tip" hidden></div>`;
 
 // ---------------------------------------------------------------- state
-const S = {v0: 0, v1: HRS, q: '', kinds: new Set(['alert', 'lookup', 'cloud']), hideBlk: false, involved: false, inView: true,
+const S = {v0: 0, v1: HRS, q: '', kinds: new Set(['alert', 'lookup', 'cloud', 'windows']), wmin: wMax >= 1 ? 1 : 0, hideBlk: false, involved: false, inView: true,
   host: null, sel: new Set(), cur: null, hoverH: null, sort: {k: 'h', dir: 1}, show: 60};
 const ROWH = 24, LABW = 230;
 const minSpan = Math.min(HRS, 1 / 60);   // one minute
@@ -137,19 +159,19 @@ const zoom = (f, at) => { const c = at ?? (S.v0 + S.v1) / 2, span = (S.v1 - S.v0
 const pan = f => { const span = S.v1 - S.v0; setView(S.v0 + span * f, S.v0 + span * f + span); };
 
 // ---------------------------------------------------------------- filtering
-const evShown = e => S.kinds.has(e.kind) && !(S.hideBlk && e.kind === 'alert' && !e.live);
+const evShown = e => S.kinds.has(e.kind) && !(S.hideBlk && e.kind === 'alert' && !e.live) && !(e.kind === 'windows' && e.rank < S.wmin);
 const qMatch = (txt, q) => txt.toLowerCase().includes(q);
 function rowShown(r) {
   if (S.involved && !r.ev.length) return false;
   if (!S.q) return true;
-  return qMatch(r.label + ' ' + r.sub, S.q) || r.ev.some(e => evShown(e) && qMatch(e.full + ' ' + e.src + ' ' + e.dst, S.q));
+  return qMatch(r.label + ' ' + r.sub, S.q) || r.ev.some(e => evShown(e) && qMatch(`${e.full} ${e.src} ${e.dst} ${e.det || ''} ${e.tags || ''}`, S.q));
 }
 const rowMatchesHost = (r, host) => r.ip === host || r.name === host;
 function evListed(e) {
   if (!evShown(e)) return false;
   if (S.inView && (e.h < S.v0 || e.h > S.v1)) return false;
   if (S.host && !e.rows.some(k => rows.get(k) && rowMatchesHost(rows.get(k), S.host))) return false;
-  if (S.q && !qMatch(`${e.full} ${e.src} ${e.dst} ${e.status}`, S.q)) return false;
+  if (S.q && !qMatch(`${e.full} ${e.src} ${e.dst} ${e.status} ${e.det || ''} ${e.tags || ''}`, S.q)) return false;
   return true;
 }
 let visRows = [];
@@ -185,7 +207,7 @@ function drawStrip() {
     for (const k of STACK) { const n = stripBins[b][k]; if (!n) continue; const hh = n / stripMax * H; g.fillStyle = rgba(KINDS[k].c, .85); g.fillRect(x0 + b * bw, y - hh, Math.max(1, bw - .3), hh); y -= hh; }
   }
   // events as ticks along the top
-  for (const e of EV) { if (!evShown(e)) continue; g.fillStyle = e.kind === 'alert' ? (e.live ? hex(COL.crit) : rgba(COL.blocked, 1)) : e.kind === 'lookup' ? hex(COL.pink) : hex(COL.orange); g.fillRect(x0 + e.h / HRS * W - .75, 2, 1.5, 9); }
+  for (const e of EV) { if (!evShown(e)) continue; g.fillStyle = e.kind === 'alert' ? (e.live ? hex(COL.crit) : rgba(COL.blocked, 1)) : e.kind === 'lookup' ? hex(COL.pink) : e.kind === 'windows' ? hex(LEVEL_COL[e.rank] || COL.blocked) : hex(COL.orange); g.fillRect(x0 + e.h / HRS * W - .75, 2, 1.5, 9); }
   // day labels
   g.fillStyle = css('--muted'); g.textBaseline = 'alphabetic';
   const st = tickStep(HRS, W), first = Math.ceil(T0 / 36e5 / st) * st * 36e5 - T0;
@@ -269,6 +291,8 @@ function marker(g, e, x, y) {
   if (e.kind === 'alert') { g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 5, y); g.lineTo(x, y + 6); g.lineTo(x - 5, y); g.closePath();
     if (e.live) { g.fillStyle = hex(c); g.fill(); g.strokeStyle = 'rgba(0,0,0,.6)'; g.stroke(); } else { g.strokeStyle = rgba(COL.blocked, 1); g.stroke(); } }
   else if (e.kind === 'lookup') { g.beginPath(); g.arc(x, y, 3.8, 0, Math.PI * 2); g.fillStyle = hex(c); g.fill(); }
+  else if (e.kind === 'windows') { g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 5.5, y + 4.5); g.lineTo(x - 5.5, y + 4.5); g.closePath();
+    g.fillStyle = hex(LEVEL_COL[e.rank] || COL.blocked); g.fill(); g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 1; g.stroke(); }
   else { g.fillStyle = hex(c); g.fillRect(x - 4, y - 4, 8, 8); }
   if (sel) { g.strokeStyle = hex(COL.cyan); g.lineWidth = 2; g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.stroke(); }
 }
@@ -328,6 +352,8 @@ function binTip(row, h, g) {
     + `<br><span class="mut">With: ${top.map(([p, k]) => esc(p) + (k > 1 ? ' ×' + k : '')).join(', ')}${peers.size > 4 ? ', …' : ''}</span>`;
 }
 function evTip(e) {
+  if (e.kind === 'windows') return `<b class="${e.rank >= 3 ? 'bad' : ''}">Windows alert · ${esc(e.status)}</b> · ${stamp(e.h)}<br>${esc(e.what)}<br><span class="mono">${esc(e.src)} · ${esc(e.dst)}</span>`
+    + (e.det ? `<br><span class="mut">${esc(e.det)}</span>` : '') + (e.tags ? `<br><span class="mut">${esc(e.tags)}</span>` : '') + '<br><span class="mut">Click to find it in the event table</span>';
   return `<b class="${e.live ? 'bad' : ''}">${e.kind === 'alert' ? e.status + ' IPS alert' : e.kind === 'lookup' ? 'Indicator domain lookup' : 'Flagged AWS call · ' + esc(e.sev || '')}</b> · ${stamp(e.h)}<br>${esc(e.full)}`
     + (e.kind === 'alert' ? `<br><span class="mono">${esc(e.src)}</span> → ${esc(e.dst)}` : '') + '<br><span class="mut">Click to find it in the event table</span>';
 }
@@ -352,7 +378,7 @@ function evTip(e) {
     if (d && d.zoom) { const W = $('#t2-lanes')._geom.W, hb = S.v0 + (d.b - LABW) / W * (S.v1 - S.v0); setView(Math.min(d.ha, hb), Math.max(d.ha, hb)); return; }
     const hit = hitLane(e); if (!hit) { redraw(); return; }
     if (hit.label) { setHost(S.host === hit.row.ip ? null : hit.row.ip); return; }
-    if (hit.ev) { select(hit.ev.i, true); offerPin(hit.ev.id); }
+    if (hit.ev) { select(hit.ev.i, true); pinOne(hit.ev); }
     redraw();
   });
   box.addEventListener('dblclick', e => { const hit = hitLane(e); if (hit && hit.label && isNode(hit.row.key)) openHost(nodeId(hit.row.key)); });
@@ -365,7 +391,7 @@ function evTip(e) {
 })();
 
 // ---------------------------------------------------------------- the event table
-const KLABEL = {alert: 'IPS alert', lookup: 'Indicator lookup', cloud: 'AWS call'};
+const KLABEL = {alert: 'IPS alert', lookup: 'Indicator lookup', cloud: 'AWS call', windows: 'Windows alert'};
 const firstH = EV.length ? EV[0].h : 0;
 let listed = [];
 const sortVal = (e, k) => k === 'h' || k === 'since' ? e.h : k === 'kind' ? KLABEL[e.kind] : String(e[k] || '').toLowerCase();
@@ -377,12 +403,12 @@ function renderTable() {
   tb.innerHTML = shown.map(e => `<tr data-i="${e.i}" class="${e.live ? 'live' : 'blk'}${S.cur === e.i ? ' cur' : ''}" tabindex="-1">`
     + `<td class="ck"><input type="checkbox" aria-label="Select" ${S.sel.has(e.i) ? 'checked' : ''}></td>`
     + `<td class="mono">${stamp(e.h)}</td><td class="mono mut">+${dur(e.h - firstH)}</td>`
-    + `<td><span class="k k-${e.kind}">${ICON[e.kind]}</span> ${KLABEL[e.kind]}</td><td>${esc(e.status)}</td>`
-    + `<td class="mono">${esc(e.src)}</td><td class="mono">${e.host ? `<a href="#" data-host="${esc(e.host)}" title="Open the host">${esc(e.dst)}</a>` : esc(e.dst)}</td><td title="${esc(e.full)}">${esc(e.what)}</td></tr>`).join('');
+    + `<td><span class="k k-${e.kind}"${e.kind === 'windows' ? ` style="color:${hex(LEVEL_COL[e.rank] || COL.blocked)}"` : ''}>${ICON[e.kind]}</span> ${KLABEL[e.kind]}</td><td>${esc(e.status)}</td>`
+    + `<td class="mono">${esc(e.src)}</td><td class="mono">${e.host ? `<a href="#" data-host="${esc(e.host)}" title="Open the host">${esc(e.dst)}</a>` : esc(e.dst)}</td><td title="${esc(e.full + (e.det ? '\n' + e.det : ''))}">${esc(e.what)}</td></tr>`).join('');
   const total = EV.filter(evShown).length;
   $('#t2-count').textContent = `${listed.length.toLocaleString()}${listed.length !== total ? ' of ' + total.toLocaleString() : ''}`;
   const empty = $('#t2-empty'); empty.hidden = listed.length > 0;
-  if (!listed.length) empty.textContent = EV.length ? 'No events match. Widen the time shown, or clear the filters.' : 'This run has no IPS alerts, indicator lookups or flagged AWS calls with a time.';
+  if (!listed.length) empty.textContent = EV.length ? 'No events match. Widen the time shown, or clear the filters.' : 'This run has no IPS alerts, indicator lookups, flagged AWS calls or Windows alerts with a time.';
   if (listed.length > MAX) { empty.hidden = false; empty.textContent = `The first ${MAX.toLocaleString()} are listed; narrow the time or filters to see the rest. Export CSV takes all ${listed.length.toLocaleString()}.`; }
   root.querySelectorAll('.t2-table th[data-s]').forEach(th => th.setAttribute('aria-sort', th.dataset.s === k || (k === 'h' && th.dataset.s === 'since' && false) ? (dir > 0 ? 'ascending' : 'descending') : 'none'));
   $('#t2-all').checked = listed.length > 0 && listed.every(e => S.sel.has(e.i));
@@ -410,7 +436,7 @@ function setHost(ip) {
     const tr = e.target.closest('tr'); if (!tr) return; const i = +tr.dataset.i;
     if (e.target.matches('input[type=checkbox]')) { if (e.target.checked) S.sel.add(i); else S.sel.delete(i); pinBtn(); $('#t2-all').checked = listed.every(x => S.sel.has(x.i)); return; }
     if (e.target.dataset.host) { e.preventDefault(); openHost(e.target.dataset.host); return; }
-    select(i, false); offerPin(EV[i].id);
+    select(i, false); pinOne(EV[i]);
     const again = $(`#t2-tbody tr[data-i="${i}"]`); if (again) again.focus({preventScroll: true});
   });
   tb.addEventListener('mouseover', e => { const tr = e.target.closest('tr'); if (tr) { S.hoverH = EV[+tr.dataset.i].h; redraw(); } });
@@ -422,6 +448,7 @@ function setHost(ip) {
   let qt = 0;
   $('#t2-q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { S.q = e.target.value.trim().toLowerCase(); $('#t2-rows').scrollTop = 0; renderTable(); redraw(); }, 120); });
   root.querySelectorAll('.t2-kinds [data-k]').forEach(c => c.addEventListener('change', () => { if (c.checked) S.kinds.add(c.dataset.k); else S.kinds.delete(c.dataset.k); renderTable(); redraw(); }));
+  if ($('#t2-wlevel')) $('#t2-wlevel').addEventListener('change', e => { S.wmin = +e.target.value; renderTable(); redraw(); });
   $('#t2-hideblk').addEventListener('change', e => { S.hideBlk = e.target.checked; renderTable(); redraw(); });
   $('#t2-involved').addEventListener('change', e => { S.involved = e.target.checked; $('#t2-rows').scrollTop = 0; redraw(); });
   $('#t2-zin').onclick = () => zoom(.5); $('#t2-zout').onclick = () => zoom(2); $('#t2-reset').onclick = () => setView(0, HRS);
@@ -438,13 +465,15 @@ function tableKey(e) {
   if (!tr || t.matches('input')) { if (tr && e.key === 'Enter') return false; return false; }
   const nx = e.key === 'ArrowDown' ? tr.nextElementSibling : e.key === 'ArrowUp' ? tr.previousElementSibling : null;
   if (nx) { select(+nx.dataset.i, false); const again = $(`#t2-tbody tr[data-i="${nx.dataset.i}"]`); if (again) again.focus(); return true; }
-  if (e.key === 'Enter') { select(+tr.dataset.i, false); offerPin(EV[+tr.dataset.i].id); return true; }
+  if (e.key === 'Enter') { select(+tr.dataset.i, false); pinOne(EV[+tr.dataset.i]); return true; }
   return false;
 }
-function pinItem(e) { return {kind: e.kind === 'lookup' ? 'event' : 'alert', value: e.kind === 'alert' ? `${e.full}: ${e.src} → ${e.dst}` : e.full, when: iso(e.h)}; }
+function pinItem(e) { return {kind: e.kind === 'lookup' ? 'event' : 'alert', value: e.kind === 'alert' ? `${e.full}: ${e.src} → ${e.dst}` : e.kind === 'windows' ? 'Windows ' + e.full : e.full, when: iso(e.h)}; }
+// offer to pin the event just clicked: timeline3d.js knows the network ones; Windows alerts are offered here
+function pinOne(e) { if (e.kind !== 'windows') { offerPin(e.id); return; } if (window.VSPin) { const it = pinItem(e); VSPin.offer(it.kind, it.value, it.when); } }
 function exportCsv() {
   const q = v => { const s = String(v ?? ''); return /[",\n\r]/.test(s) || /^[=+\-@\t]/.test(s) ? '"' + (/^[=+\-@\t]/.test(s) ? "'" : '') + s.replace(/"/g, '""') + '"' : s; };
-  const lines = [['time_utc', 'kind', 'status', 'source', 'target', 'what']].concat(listed.map(e => [iso(e.h).replace(/\.\d{3}Z$/, 'Z'), KLABEL[e.kind], e.status, e.src, e.dst, e.full]));
+  const lines = [['time_utc', 'kind', 'status', 'source', 'target', 'what', 'details']].concat(listed.map(e => [iso(e.h).replace(/\.\d{3}Z$/, 'Z'), KLABEL[e.kind], e.status, e.src, e.dst, e.full, [e.det, e.tags].filter(Boolean).join(' · ')]));
   const blob = new Blob([lines.map(l => l.map(q).join(',')).join('\r\n') + '\r\n'], {type: 'text/csv'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'timeline-events.csv'; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
