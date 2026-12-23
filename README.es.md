@@ -20,6 +20,10 @@ Los datos del ejemplo son sintéticos. Puedes ver las capturas o descargar el re
 
 **Explorador:** revisa los equipos y sus conexiones.
 
+[![Cronología del Explorador en la vista plana: franja de actividad, filas por equipo y tabla de eventos, con la muestra ARTEX](screenshots/explorer_timeline_flat.jpg)](screenshots/explorer_timeline_flat.jpg)
+
+**Cronología:** lee un incidente en orden. Una franja de actividad cubre todo el periodo; arrastra sobre ella para acercarte a un tramo. Debajo, cada equipo o dirección externa tiene su fila, con los que aparecen en alertas o búsquedas de indicadores primero, en el orden en que se involucraron. Su tráfico se ve como barras y sus eventos como marcadores. Las alertas de los registros de eventos de Windows leídas de la salida de Hayabusa también aparecen como marcadores en la fila de su equipo. La tabla de eventos bajo el gráfico sigue el tramo mostrado y los filtros, se ordena, se exporta a CSV y permite fijar eventos a un caso. El túnel 3D sigue disponible como alternativa.
+
 [![Resumen ejecutivo con prioridades y acciones recomendadas](screenshots/executive_dark.png)](screenshots/executive_dark.png)
 
 **Resumen ejecutivo:** identifica qué conviene revisar primero.

@@ -20,6 +20,10 @@ The example uses synthetic data. Start with the screenshots or download the repo
 
 **Explorer:** review hosts and their connections.
 
+[![Explorer Timeline in the flat layout: an activity strip, host rows and the event table, on the ARTEX sample](screenshots/explorer_timeline_flat.jpg)](screenshots/explorer_timeline_flat.jpg)
+
+**Timeline:** read an incident in time order. An activity strip covers the whole run; drag on it to zoom into a stretch. Below it, each host or outside address has a row, with the ones involved in alerts or indicator lookups first, in the order they got involved. Its traffic shows as bars and its events as markers. Windows event log alerts from Hayabusa output get markers on their host's row too. The event table under the chart follows the time shown and the filters, sorts, exports to CSV and pins events to a case. The 3D time tunnel is still available as a toggle.
+
 [![Executive summary with priorities and recommended actions](screenshots/executive_dark.png)](screenshots/executive_dark.png)
 
 **Executive summary:** see what to review first.
