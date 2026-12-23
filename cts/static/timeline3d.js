@@ -1,4 +1,6 @@
-// Timeline view ("time tunnel"): time runs along a tunnel, subnets are lanes around its wall and every
+// Timeline view. Two modes: Flat (timeline2d.js, the default: host rows on a straight time axis with an
+// event table under them) and the 3D "time tunnel" below, kept as an overview.
+// The tunnel: time runs along a tunnel, subnets are lanes around its wall and every
 // flow is a chord drawn at the moment it happened, so the order of events (first contact, an exploit
 // alert, the callback, repeating beacons) reads directly. Data comes from the `timeline` block that
 // explore.py adds to the Explorer blob; large runs are sampled there, and the side panel says so.
@@ -8,7 +10,7 @@ const T = D.timeline, root = document.getElementById('timeline-view'), openBtn =
 if (!root || !openBtn) return;
 const supported = (() => { try { const c = document.createElement('canvas'); return !!(window.THREE && window.WebGL2RenderingContext && c.getContext('webgl2')); } catch (_) { return false; } })();   // three.js r163+ needs WebGL 2
 if (window.THREE && THREE.ColorManagement) THREE.ColorManagement.enabled = false;   // colours as written, like r149
-if (!T || !T.flows || !T.flows.length || !supported) { openBtn.hidden = true; return; }
+if (!T || !T.flows || !T.flows.length) { openBtn.hidden = true; return; }   // the flat mode needs no WebGL; the tunnel does
 openBtn.hidden = false;
 const apTimeline = document.querySelector('#attack-paths .ap-seg [data-view="timeline"]');   // the switcher inside Attack paths
 if (apTimeline) apTimeline.hidden = false;
@@ -27,6 +29,7 @@ const N = D.nodes, X = T.ext, NN = N.length, MORE = T.more || [];
 const hostName = i => i < 0 ? X[-i - 1][0] : i < NN ? (short(N[i].name) || N[i].id) : MORE[i - NN][0];
 const subnetOf = i => i < NN ? N[i].subnet : MORE[i - NN][1];
 const isNode = i => i >= 0 && i < NN;
+let _more = null; const moreIdx = () => _more || (_more = new Map(MORE.map((m, k) => [m[0], NN + k])));   // internal address -> host reference
 // AWS CloudTrail calls the built-in rules flagged, on a "Cloud API" band under the tunnel (when CloudTrail was read)
 const CL = D.cloud, SEVC = {high: COL.crit, medium: COL.orange, low: COL.violet};
 const nodeIdx = new Map(N.map((n, i) => [n.id, i]));
@@ -56,15 +59,18 @@ const WINS = HRS > 72 ? [6, 12, 24] : HRS > 12 ? [2, 6, 12] : [0.5, 1, 3];
 let WIN = WINS[1];
 root.innerHTML = `<canvas id="tl-canvas" aria-label="Flows over time"></canvas><div id="tl-labels"></div>
 <header class="tl-top">${BRAND_LOGO.startsWith('data:image/') ? `<img class="tl-logo${BRAND_SMALL ? ' logo-small' : ''}" src="${esc(BRAND_LOGO)}" alt="" aria-hidden="true">` : ''}<div class="tl-title"><div class="t">${esc(BRAND)} · Timeline</div><div class="s" id="tl-sub"></div></div>
+  <div class="seg tl-mode" role="group" aria-label="Timeline layout"><button type="button" data-mode="flat" title="Hosts in rows on a straight time axis, with the event table (F)">Flat</button><button type="button" data-mode="3d" title="The 3D time tunnel (T)"${supported ? '' : ' hidden'}>3D tunnel</button></div>
   <div class="seg" role="group" aria-label="View"><button type="button" data-view="flat" title="Flat network view (2)">Flat</button><button type="button" data-view="3d" title="3D network view (3)">3D</button><button type="button" data-view="paths" title="Attack paths (P)">Attack paths</button><button type="button" class="on" aria-current="true" title="Timeline (Esc to go back)">Timeline</button><button type="button" data-view="investigate" title="Investigate outward from one lead (N)" hidden>Investigate</button></div>
   <span class="tl-qwrap"><button type="button" id="tl-about-toggle" aria-controls="tl-about" aria-expanded="false" aria-label="What am I looking at?" title="What am I looking at? (?)">?</button></span></header>
+<p id="tl-about" hidden></p><div id="tl2d" hidden></div><div id="tl3d">
 <aside class="tl-side"><h3>Time window</h3><div class="tl-winbtns" role="group" aria-label="Window length">${WINS.map(w => `<button type="button" data-w="${w}">${w < 1 ? w * 60 + ' min' : w + ' h'}</button>`).join('')}</div>
   <input id="tl-scrub" type="range" min="0" step="any" aria-label="Window start"><div id="tl-win"></div><div id="tl-sample"></div></aside>
-<p id="tl-about" hidden>Time runs <b>left to right</b> along the tunnel. Each lane on the wall is a subnet and the <b>internet</b> is the outer band on top. Every flow is a <b>chord</b> drawn at the moment it happened, so you can read the order of events: first contact, the exploit alert, the callback out, and anything that repeats on a schedule. <b>Rings</b> are IPS alerts.${CALLS.length ? ' <b>Diamonds</b> on the Cloud API rail under the tunnel are AWS calls the built-in rules flagged, with a stalk up to the host they came from when it is drawn here.' : ''} Drag the window in the side panel to light up one stretch of time.</p>
 <div class="tl-legend" id="tl-legend"></div>
 <div class="tl-cams" role="group" aria-label="Camera"><button type="button" data-p="angled" title="Angled view">Angled</button><button type="button" data-p="side" title="Side view">Side</button><button type="button" data-p="down" title="Look down the tunnel">Down the tunnel</button><button type="button" data-p="above" title="Top-down view">Above</button><button type="button" id="tl-spin" title="Turn slowly to the left (stops when you move the camera; Space)">Spin</button></div>
-<div id="tl-tip" hidden></div>`;
+<div id="tl-tip" hidden></div></div>`;
 const $ = id => document.getElementById(id);
+const ABOUT = {'3d': `Time runs <b>left to right</b> along the tunnel. Each lane on the wall is a subnet and the <b>internet</b> is the outer band on top. Every flow is a <b>chord</b> drawn at the moment it happened, so you can read the order of events: first contact, the exploit alert, the callback out, and anything that repeats on a schedule. <b>Rings</b> are IPS alerts.${CALLS.length ? ' <b>Diamonds</b> on the Cloud API rail under the tunnel are AWS calls the built-in rules flagged, with a stalk up to the host they came from when it is drawn here.' : ''} Drag the window in the side panel to light up one stretch of time.`,
+  flat: `Time runs <b>left to right</b>. The <b>strip</b> at the top is the whole run: flows per stretch of time, by kind; the box on it is the stretch shown below. Drag on the strip, or across the rows, to zoom in; double-click the strip or press 0 for the whole run. Each <b>row</b> is a host or outside address: the ones with alerts or indicator lookups come first, in the order they got involved, then the busiest of the rest. Bars are its flows, coloured by the most telling kind; <b>◆</b> are IPS alerts (outline: blocked), <b>●</b> indicator lookups${CALLS.length ? ', <b>■</b> flagged AWS calls' : ''}. The <b>event table</b> lists the events in the stretch shown; click one to find it on the chart, click a row's name to list only its events.`};
 $('tl-sub').textContent = `${fmt(0)} → ${fmt(T.hours)} · ${T.flows.length.toLocaleString()} flows drawn` + (T.sampled ? ` (sample of ${T.total.toLocaleString()})` : '')
   + (T.hidden ? ` · ${T.hidden.toLocaleString()} with an unreadable address not drawn` : '');
 $('tl-legend').innerHTML = [[COL.pink, 'To/from an alert or indicator address'], [COL.cyan, 'Inbound from internet'], [COL.violet, 'Outbound to internet'],
@@ -397,18 +403,43 @@ $('tl-about-toggle').onclick = toggleAbout;
 $('tl-about').addEventListener('mouseenter', () => clearTimeout(aboutTimer));
 $('tl-about').addEventListener('mouseleave', () => { clearTimeout(aboutTimer); aboutTimer = setTimeout(closeAbout, 3000); });
 let isOpen = false;
+// the layout: Flat by default; the tunnel when chosen (remembered in this browser) and WebGL 2 is there
+const MODE_KEY = 'cts.timeline.mode';
+let mode = (() => { try { return supported && localStorage.getItem(MODE_KEY) === '3d' ? '3d' : 'flat'; } catch (_) { return 'flat'; } })();
+let flat = null, aboutSeen = false;
+function showMode() {
+  root.querySelectorAll('.tl-mode [data-mode]').forEach(b => { const on = b.dataset.mode === mode; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'true' : 'false'); });
+  $('tl-about').innerHTML = ABOUT[mode]; closeAbout(); $('tl-tip').hidden = true;
+  if (mode === 'flat') {
+    cancelAnimationFrame(raf); $('tl3d').hidden = true;
+    if (!flat) flat = window.VFTimeline2D({T, root: $('tl2d'), COL, hex, esc, hostName, isNode, nodeId: i => N[i].id, subnetOf, isHub,
+      alertName, alertDst, CALLS, callHost, callText, offerPin, openHost,
+      internalRef: ip => nodeIdx.has(ip) ? nodeIdx.get(ip) : moreIdx().get(ip)});
+    flat.show();
+  } else {
+    if (flat) flat.hide(); $('tl3d').hidden = false;
+    if (!built) { build(); setupSide(); setPreset('angled'); setSpin(true); }
+    resize(); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+    if (!aboutSeen) { aboutSeen = true; openAbout(); }
+  }
+}
+function setMode(m) {
+  if (m === '3d' && !supported) m = 'flat';
+  mode = m; try { localStorage.setItem(MODE_KEY, m); } catch (_) { /* private mode: not remembered */ }
+  if (isOpen) showMode();
+}
+root.querySelectorAll('.tl-mode [data-mode]').forEach(b => { b.onclick = () => setMode(b.dataset.mode); });
 function open() {
   if (window.VFPaths) window.VFPaths.close();
   if (window.VFInvestigate) window.VFInvestigate.close();
   isOpen = true; root.hidden = false; openBtn.setAttribute('aria-expanded', 'true'); syncViewButtons();
-  if (!built) { build(); setupSide(); setPreset('angled'); setSpin(true); }
-  resize(); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); openAbout();
+  showMode();
   if (!/[?&#]timeline\b/.test(location.hash)) history.replaceState(null, '', '#timeline');
   if (window.VFExplorer) window.VFExplorer.markSeg();
 }
 function close() {
   if (!isOpen) return;
-  isOpen = false; root.hidden = true; cancelAnimationFrame(raf); closeAbout(); $('tl-tip').hidden = true; openBtn.setAttribute('aria-expanded', 'false');
+  isOpen = false; root.hidden = true; cancelAnimationFrame(raf); closeAbout(); $('tl-tip').hidden = true; if (flat) flat.hide(); openBtn.setAttribute('aria-expanded', 'false');
   if (/[?&#]timeline\b/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
   if (window.VFExplorer) window.VFExplorer.markSeg();
 }
@@ -423,23 +454,29 @@ function syncViewButtons() { root.querySelector('.seg [data-view="paths"]').hidd
 syncViewButtons(); document.addEventListener('vf-views', syncViewButtons);
 // while open, keys belong to this view so the network view underneath does not react
 addEventListener('keydown', e => {
-  const typing = e.target.tagName === 'INPUT' && e.target.type !== 'range' || e.target.tagName === 'TEXTAREA' || (e.target.closest && e.target.closest('#analyst-chat'));
+  const typing = e.target.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button'].includes(e.target.type) || e.target.tagName === 'TEXTAREA' || (e.target.closest && e.target.closest('#analyst-chat'));
   if (!isOpen) { if ((e.key === 'i' || e.key === 'I') && !e.metaKey && !e.ctrlKey && !typing) open(); return; }
-  if (typing) return;
+  if (typing) { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.target.blur(); } return; }
   e.stopImmediatePropagation();
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (mode === 'flat' && flat && flat.key(e)) return;
   if (e.key === 'Escape' || e.key === 'i' || e.key === 'I') close();
   else if (e.key === '?') toggleAbout();
-  else if (e.key === ' ') { e.preventDefault(); setSpin(!cam.spin); }
+  else if (e.key === 'f' || e.key === 'F') setMode('flat');
+  else if ((e.key === 't' || e.key === 'T') && supported) setMode('3d');
+  else if (e.key === ' ' && mode === '3d') { e.preventDefault(); setSpin(!cam.spin); }
   else if (e.key === '2') showView('flat');
   else if (e.key === '3' && window.VFExplorer && window.VFExplorer.can3d) showView('3d');
   else if ((e.key === 'p' || e.key === 'P') && !document.getElementById('btn-paths').hidden) showView('paths');
   else if ((e.key === 'n' || e.key === 'N') && !document.getElementById('btn-investigate').hidden) showView('investigate');
 }, true);
 if (/[?&#]timeline\b/.test(location.search + location.hash)) open();
-// stats(): read-only counts for the browser smoke test (scripts/smoke): flows in the data, chords drawn, and
-// chord ends that landed on no position (a host reference the lanes could not place)
+// stats(): read-only counts for the browser smoke test (scripts/smoke) in the layout showing. Flat: flows in
+// the data, flows in the activity strip and flow ends on no row (timeline2d.js). Tunnel: flows in the data,
+// chords drawn, and chord ends that landed on no position (a host reference the lanes could not place)
 function stats() {
-  const out = {flows: T.flows.length, drawn: 0, misplaced: 0};
+  if (mode === 'flat') return flat ? flat.stats() : {mode, flows: T.flows.length, drawn: 0, misplaced: 0};
+  const out = {mode, flows: T.flows.length, drawn: 0, misplaced: 0};
   for (const l of [allLines, flagLines]) {
     if (!l) continue;
     const a = l.geometry.getAttribute('position').array;
@@ -448,5 +485,5 @@ function stats() {
   }
   return out;
 }
-window.VFTimeline = {open, close, isOpen: () => isOpen, stats};
+window.VFTimeline = {open, close, isOpen: () => isOpen, stats, setMode, mode: () => mode, can3d: supported, flat: () => flat};
 });

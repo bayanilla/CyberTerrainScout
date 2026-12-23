@@ -1080,7 +1080,7 @@ def write_html(fh, data: dict, ioc_drawer: list | None = None) -> None:
                      if name else "")
     fh.write(HTML_OPEN + "<head><meta charset=\"utf-8\">" + FILE_CSP +
              "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-             f"<title>{escape(name) + ' · ' if name else ''}{EXPLORER_NAME} · {escape(brand.name)}</title><meta name=\"application-name\" content=\"{escape(brand.name)}\"><link rel=\"icon\" href=\"{icon_data_uri()}\"><style>" + _read("analyst_chat.css") + _read("explorer.css") + _read("attackpaths.css") + _read("timeline3d.css") + _read("investigate.css") + explorer_background_css() + ioc_archive.CSS + "</style></head><body>"
+             f"<title>{escape(name) + ' · ' if name else ''}{EXPLORER_NAME} · {escape(brand.name)}</title><meta name=\"application-name\" content=\"{escape(brand.name)}\"><link rel=\"icon\" href=\"{icon_data_uri()}\"><style>" + _read("analyst_chat.css") + _read("explorer.css") + _read("attackpaths.css") + _read("timeline3d.css") + _read("timeline2d.css") + _read("investigate.css") + explorer_background_css() + ioc_archive.CSS + "</style></head><body>"
              + _read("explorer.html").replace("<!--BRAND-->", brand_markup, 1).replace("<!--REPORT-->", report_markup, 1))
     core, pieces = _split(data)
     fh.write(DATA_TAG)
@@ -1096,6 +1096,7 @@ def write_html(fh, data: dict, ioc_drawer: list | None = None) -> None:
              + "<script>" + _read("explorer3d.js") + "</script>"
              + "<script>" + _read("explorer.js") + "</script>"
              + "<script>" + _read("attackpaths.js") + "</script>"
+             + "<script>" + _read("timeline2d.js") + "</script>"   # defines the flat layout; timeline3d.js starts it
              + "<script>" + _read("timeline3d.js") + "</script>"
              + "<script>" + _read("investigate.js") + "</script>"
              + "<script>" + _read("analyst_chat.js") + "</script>"

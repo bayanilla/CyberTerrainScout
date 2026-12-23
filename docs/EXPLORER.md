@@ -16,8 +16,23 @@ The view switcher offers:
 - **Attack paths**, the most likely ways in drawn like a transit map (internet origin, entry, first
   and second pivot). **Simulate fix** shows how much path risk fixing or isolating one host would
   remove; nothing on the network changes.
-- **Timeline** (the I key, or `explorer.html#timeline`), a tunnel through time where every flow is a
-  chord at the moment it happened, with alerts as rings and indicator lookups as dots.
+- **Timeline** (the I key, or `explorer.html#timeline`), in two layouts:
+  - **Flat** (the default; F inside the Timeline). An activity strip over the whole run shows flows per
+    stretch of time by kind (to/from an alert or indicator address, between subnets, outbound, inbound,
+    blocked, internal) with a tick for each event; drag on it, or across the rows, to zoom into a stretch
+    (Ctrl or Alt + scroll zooms, Shift + scroll moves in time, + / − / arrow keys, 0 for the whole run).
+    Below it each host or outside address has a row: the ones with alerts, indicator lookups or flagged
+    AWS calls first, in the order they first got involved, then the busiest of the rest. A row's flows
+    are bars coloured by the most telling kind, and its events are markers (◆ IPS alert, outline when
+    blocked; ● indicator lookup; ■ flagged AWS call). Hover a bar for its flows and peers; click a row's
+    name to list only its events, double-click it to open the host. The filter box narrows rows and
+    events to a host, address or text. The **event table** under the chart lists the events in the
+    stretch shown (or all of them), with time, time since the first event, kind, status, source,
+    target and what happened; it sorts by any column, follows the filters, and **Export CSV** saves
+    what it lists. Clicking an event in the table finds it on the chart and the reverse.
+  - **3D tunnel** (T inside the Timeline; needs WebGL 2), a tunnel through time where every flow is a
+    chord at the moment it happened, with alerts as rings and indicator lookups as dots. Kept as an
+    overview. The browser remembers the layout last chosen.
 - **Investigate** (the N key, **Investigate from here** on a host's panel, or
   `explorer.html#investigate=10.0.1.10`), an investigation graph that grows outward from one lead.
   Each entity (host, outside address, service, finding, CVE, IPS alert, indicator domain, source article,
@@ -37,7 +52,8 @@ Opened through Cyber Terrain Scout for an analysis that belongs to an open inves
 leads on the case. **Pin to case** is on a host's panel and on the selected entity in Investigate
 (an outside address, indicator domain, source article, CVE, IPS alert with the first time it was seen, AWS
 identity or access key, flagged AWS call). In the Timeline, clicking an alert, an indicator lookup or a
-flagged AWS call offers to pin it with its time, so it goes on the case's incident timeline. Each pin
+flagged AWS call offers to pin it with its time, so it goes on the case's incident timeline; in the flat
+layout, tick events in the event table and **Pin to case** pins them all with one reason. Each pin
 asks for an optional reason and says "Pinned to VS-2026-001" when it is kept. Flows are drawn as
 lines and can't be pinned one by one. The file opened from disk, a reopened report and a closed case
 have no pin controls.
