@@ -34,7 +34,7 @@ The example uses synthetic data. Start with the screenshots or download the repo
 2. Review the prioritized findings and the supporting records in the technical report or Explorer.
 3. [Check what the evidence supports](docs/READING_RESULTS.md) before acting on a finding or treating missing data as reassuring.
 
-No packaged GitHub Release is currently published. The installation guide distinguishes a source checkout from a future packaged release and explains what operators need for disconnected use.
+Packaged versions are on [GitHub Releases](https://github.com/bayanilla/CyberTerrainScout/releases): a ready-to-run image (`ghcr.io/bayanilla/cyberterrainscout`) and, for disconnected networks, image files with checksums and SBOMs. The [installation guide](docs/GETTING_STARTED.md#packaged-and-disconnected-installs) covers both a source checkout and a packaged release.
 
 > **Local evaluation only.** The upload page has no login and can read files visible to the running process. Team names and case assignments are not authenticated identities. Do not expose the page as a shared service. Read [deployment and data handling](docs/GETTING_STARTED.md#before-you-use-real-evidence) before adding real evidence.
 
