@@ -30,6 +30,11 @@ The view switcher offers:
     stretch shown (or all of them), with time, time since the first event, kind, status, source,
     target and what happened; it sorts by any column, follows the filters, and **Export CSV** saves
     what it lists. Clicking an event in the table finds it on the chart and the reverse.
+    Windows event log alerts read from a Hayabusa timeline ([WINDOWS_LOGS.md](WINDOWS_LOGS.md)) are ▲
+    markers coloured by level, on the row of the host the computer was tied to, or on a row of their
+    own for a computer with no address; each lists its rule's author. A level menu hides the lower
+    levels (informational alerts are hidden at first). A run of Windows logs alone still has a Timeline.
+    At most 3,000 Windows alerts are drawn, the highest levels first; the header says when there are more.
   - **3D tunnel** (T inside the Timeline; needs WebGL 2), a tunnel through time where every flow is a
     chord at the moment it happened, with alerts as rings and indicator lookups as dots. Kept as an
     overview. The browser remembers the layout last chosen.

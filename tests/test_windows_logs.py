@@ -263,6 +263,26 @@ class Tables(unittest.TestCase):
         self.assertEqual(self.only["windows_logs"]["alerts"], 5)
         self.assertEqual(self.only["windows_logs"]["hosts_linked"], 1)     # DB02, by its Sysmon connections
 
+    def test_explorer_timeline_rows(self):
+        # the flat Timeline gets every alert, on the row of the host its computer was tied to, with the rule's
+        # author kept (DRL 1.1); a run of the timeline alone still gets a Timeline
+        from cts import explore
+        for run, flows in (("out", 2), ("only_out", 0)):
+            with open(os.path.join(self.dir, run, "explorer.html"), encoding="utf-8") as fh:
+                T = explore.read_data(fh.read())["timeline"]
+            self.assertEqual(len(T["flows"]), flows, run)
+            self.assertEqual(T["windows_total"], 5)
+            by_rule = {w[4]: w for w in T["windows"]}
+            self.assertEqual(sorted(by_rule), ["Logon (Network)", "Mimikatz Use", "Net Conn", "PsExec Service Installation",
+                                               "Suspicious Thing"])
+            self.assertEqual(by_rule["Mimikatz Use"][5], "Florian Roth")
+            self.assertEqual(by_rule["Mimikatz Use"][3], 4)
+            self.assertIn("mimikatz.exe", by_rule["Mimikatz Use"][8])
+            self.assertIsNone(by_rule["Suspicious Thing"][1])          # LAPTOP9 has no address: a row of its own
+            if run == "out":                                               # WS01, by its triage package
+                self.assertIsNotNone(by_rule["PsExec Service Installation"][1])
+            self.assertEqual([w[0] for w in T["windows"]], sorted(w[0] for w in T["windows"]))
+
     def test_guide(self):
         text = winlogs.guide()
         for t in winlogs.TABLES:

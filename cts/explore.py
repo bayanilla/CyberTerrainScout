@@ -55,6 +55,7 @@ def list_cap() -> int:
 # alert or indicator address, then blocked) up to half the cap, sampled over the whole run, and fill the rest
 # with a fixed random sample (see _timeline).
 MAX_TIMELINE_FLOWS, MAX_TIMELINE_ALERTS, MAX_TIMELINE_IOC_LOOKUPS = 20_000, 200, 400
+MAX_TIMELINE_WINDOWS = 3000            # Hayabusa alerts on the flat Timeline (highest levels kept first)
 SEV_RANK = {"Low": 1, "Medium": 2, "High": 3, "Critical": 4}
 SEV = {0: "Info", 1: "Low", 2: "Medium", 3: "High", 4: "Critical"}
 
@@ -689,7 +690,12 @@ def _timeline(ds, res: dict, keep: list, ext, services: dict, scanners=frozenset
     own are listed apart (``untimed``) rather than placed at a guessed time."""
     store = ds.flow_store()
     total, t0, t1 = store.flow_span()
-    if not total or t0 is None:
+    win, win_total = _win_alerts(store)
+    if win:
+        w0, w1 = win[0][0], max(w[0] for w in win)
+        t0, t1 = (w0, w1) if not total or t0 is None else (min(t0, w0), max(t1, w1))
+        total = total or 0
+    elif not total or t0 is None:
         return None
     t0 = t0.replace(microsecond=0)          # t0 is sent to the page to the second; hours are counted from it
     idx = {ip: i for i, ip in enumerate(keep)}
@@ -713,7 +719,7 @@ def _timeline(ds, res: dict, keep: list, ext, services: dict, scanners=frozenset
 
     flagged = {t.src_ip for t in ds.threats if ext(t.src_ip)}
     flagged |= {m["value"] for m in res.get("ioc_matches", []) if m.get("type") == "ip"}
-    rows, sampled = store.timeline_flows(flagged, MAX_TIMELINE_FLOWS)
+    rows, sampled = store.timeline_flows(flagged, MAX_TIMELINE_FLOWS) if total else ([], False)
     hist = None
     if sampled:
         # every flow, counted per bucket of time, so a window's real total can be shown next to the sample
@@ -753,11 +759,50 @@ def _timeline(ds, res: dict, keep: list, ext, services: dict, scanners=frozenset
                     found.append((utc(e.ts), r, q))
         found.sort(key=lambda x: x[0])
     lookups = [[_hours(ts, t0), r, q] for ts, r, q in _spread(found, MAX_TIMELINE_IOC_LOOKUPS)]
+    # Hayabusa alerts: [hours, host ref or None (no address for the computer), computer, level rank, rule
+    # title, rule author (the rules' licence asks for it wherever an alert is shown), channel, event ID,
+    # a short details string, MITRE tags]
+    windows = [[_hours(ts, t0), ref(ip) if ip else None, comp, rank, title, author, chan, eid, det, tags]
+               for ts, comp, ip, rank, title, author, chan, eid, det, tags in win]
     return {"t0": _iso(t0), "hours": _hours(t1, t0), "total": total, "sampled": sampled, "hist": hist,
             "hidden": hidden, "flows": flows,
             "ext": [[ip, ip in flagged] for ip in ext_idx], "more": [[ip, _subnet(ip)] for ip in more_idx],
             "alerts": alerts, "alerts_total": len(timed), "untimed": no_time, "untimed_total": len(untimed),
-            "ioc_lookups": lookups, "ioc_lookups_total": len(found)}
+            "ioc_lookups": lookups, "ioc_lookups_total": len(found),
+            "windows": windows, "windows_total": win_total}
+
+
+def _win_alerts(store) -> tuple[list, int]:
+    """The Hayabusa alerts winlogs.build put in the store (``win_detections``), for the Timeline, in time
+    order: at most MAX_TIMELINE_WINDOWS, the highest levels first. ([], 0) when the run has none, or when
+    the table is not there (a saved report reopened without its working store)."""
+    try:
+        total = store.con.execute("SELECT count(*) FROM win_detections WHERE ts IS NOT NULL").fetchone()[0]
+    except Exception:       # no such table: no Windows alerts in this run
+        return [], 0
+    if not total:
+        return [], 0
+    rows = store.con.execute(f"""
+        SELECT ts, coalesce(computer, ''), host_ip, level_rank, coalesce(rule_title, ''), coalesce(rule_author, ''),
+               coalesce(channel, ''), event_id, CAST(details AS VARCHAR), mitre_tags
+        FROM win_detections WHERE ts IS NOT NULL
+        ORDER BY level_rank DESC, hash(ord) LIMIT {MAX_TIMELINE_WINDOWS}""").fetchall()
+    out = [(utc(ts), comp, ip, int(rank or 0), title, author, chan, eid, _win_details(det), ", ".join(tags or [])[:120])
+           for ts, comp, ip, rank, title, author, chan, eid, det, tags in rows]
+    out.sort(key=lambda r: r[0])
+    return out, int(total)
+
+
+def _win_details(raw) -> str:
+    """Up to four "key: value" pairs of a Hayabusa alert's details, at most 200 characters."""
+    try:
+        d = json.loads(raw) if raw else {}
+    except ValueError:
+        return str(raw)[:200]
+    if not isinstance(d, dict):
+        return str(d)[:200]
+    text = " · ".join(f"{k}: {v}" for k, v in list(d.items())[:4] if v not in (None, "", "-", "n/a"))
+    return text if len(text) <= 200 else text[:199] + "…"
 
 
 KIND_RANK = {"alert": 0, "vuln": 1, "reached": 2, "outbound": 3, "attempt": 4, "blocked": 5}
