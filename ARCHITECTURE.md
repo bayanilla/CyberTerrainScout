@@ -169,7 +169,7 @@ Mac, the native Python install is faster.
 
 ### Air-gapped networks and enclaves
 
-**From a release, when one is published (nothing to build).** No packaged GitHub Release is currently published. The release workflow is designed to save the image as a file
+**From a release (nothing to build).** Each [GitHub release](https://github.com/bayanilla/CyberTerrainScout/releases) has the image saved as a file
 per architecture, with an SPDX SBOM (package list) per architecture, `compose.yaml`, `env.example`,
 `LOAD.txt` and `SHA256SUMS`. Download the image file for the target (`amd64` for Intel/AMD, `arm64`
 for Apple silicon and ARM servers) and the small files, carry them across, then:

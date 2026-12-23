@@ -81,7 +81,7 @@ To check the container, `docker compose ps` should show it as `Up` (not `Restart
 | `docker compose pull`: "denied" or "unauthorized" | The image name in `CTS_IMAGE` is wrong, or a registry login is getting in the way (`docker logout ghcr.io`). Check the [package page](https://github.com/bayanilla/CyberTerrainScout/pkgs/container/cyberterrainscout), or build from source. |
 | A pinned version does not change | If `.env` pins `CTS_IMAGE=ghcr.io/bayanilla/cyberterrainscout:<version>`, change the number first. |
 | Explorer, theme or view choices look different | The browser remembers them per address (`127.0.0.1:8765` and `127.0.0.1:8080` are separate). Pick them again, or clear the site's data. |
-| Air-gapped installation | No packaged GitHub Release is currently published. Prepare and validate a source-built bundle using [Air-gapped networks](../ARCHITECTURE.md#air-gapped-networks-and-enclaves). If you have an approved packaged release, follow its version-specific load instructions. |
+| Air-gapped installation | Download the image file for your architecture and the small files from a [release](https://github.com/bayanilla/CyberTerrainScout/releases), check `SHA256SUMS`, and follow its `LOAD.txt`; or prepare a source-built bundle. See [Air-gapped networks](../ARCHITECTURE.md#air-gapped-networks-and-enclaves). |
 
 ## Python install problems
 

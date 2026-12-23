@@ -34,7 +34,7 @@ Los datos del ejemplo son sintéticos. Puedes ver las capturas o descargar el re
 2. Abre el informe técnico o el Explorador para revisar la evidencia detrás de las prioridades.
 3. [Interpreta los resultados](docs/es/RESULTADOS.md) antes de actuar o sacar conclusiones de la ausencia de datos.
 
-Todavía no hay una versión empaquetada publicada en GitHub Releases.
+Las versiones empaquetadas están en [GitHub Releases](https://github.com/bayanilla/CyberTerrainScout/releases): una imagen lista para usar (`ghcr.io/bayanilla/cyberterrainscout`) y, para redes sin internet, archivos de imagen con sumas de comprobación y SBOM. La [guía de inicio](docs/es/INICIO.md#instalación-empaquetada-o-sin-internet) explica ambas opciones.
 
 > **Para evaluación local.** La página de carga no tiene inicio de sesión y puede leer los archivos que el proceso tiene permiso de abrir. Los nombres de analistas no son cuentas autenticadas. No expongas la página como servicio compartido. Consulta [qué revisar antes de usar evidencia real](docs/es/INICIO.md#antes-de-usar-evidencia-real).
 

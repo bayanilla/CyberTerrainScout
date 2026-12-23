@@ -171,12 +171,17 @@ jobs:
             # Smoke test the arm64 copy too (under QEMU): the files people load must start.
             docker run --rm --platform "linux/$arch" "$IMAGE:$VERSION" zeek --version
             # The SBOM on ghcr.io cannot be fetched inside an enclave, so ship one as a file too.
-            "$SYFT" "docker:$IMAGE:$VERSION" -q -o "spdx-json=assets/cts-${VERSION}-sbom-${arch}.spdx.json"
+            # Read from the registry, not the Docker daemon: with Docker's containerd image store
+            # (the runners' default since Docker 29) only this architecture is local, and Syft's
+            # docker: source, which exports the whole multi-arch image, fails (v0.1.0's release did).
+            "$SYFT" scan "registry:$IMAGE:$VERSION" --platform "linux/$arch" \
+              -o "spdx-json=assets/cts-${VERSION}-sbom-${arch}.spdx.json"
             tags="$IMAGE:$VERSION"
             if [ "$PRERELEASE" = false ]; then
               docker tag "$IMAGE:$VERSION" "$IMAGE:latest"; tags="$tags $IMAGE:latest"
             fi
-            docker save $tags | gzip -6 > "assets/cts-${VERSION}-image-${arch}.tar.gz"
+            # --platform: save only the architecture pulled above (the containerd store keeps the multi-arch index).
+            docker save --platform "linux/$arch" $tags | gzip -6 > "assets/cts-${VERSION}-image-${arch}.tar.gz"
             docker image rm $tags >/dev/null
           done
       - name: Compose file, settings template and instructions
