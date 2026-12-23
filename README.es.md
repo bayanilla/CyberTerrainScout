@@ -46,4 +46,4 @@ Cada análisis genera un resumen ejecutivo, un informe técnico, el Explorador e
 
 ## Licencia
 
-Cyber Terrain Scout usa la [licencia PolyForm Noncommercial 1.0.0](LICENSE). Si lo vas a evaluar para una empresa o piensas darle un uso comercial, confirma el permiso con el responsable del proyecto antes de proceder. Este resumen no cambia los términos de la licencia. Consulta también los [avisos de terceros](THIRD_PARTY_NOTICES.md).
+Cyber Terrain Scout usa la [licencia MIT](LICENSE): cualquiera puede usarlo, modificarlo, compartirlo y venderlo, con cualquier fin, siempre que conserve el aviso de copyright y de licencia. Consulta también los [avisos de terceros](THIRD_PARTY_NOTICES.md) para los componentes con licencia propia.

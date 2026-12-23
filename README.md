@@ -53,4 +53,4 @@ Each run produces an executive summary, a technical report, Explorer HTML, and C
 
 ## License
 
-Cyber Terrain Scout is available under the [PolyForm Noncommercial License 1.0.0](LICENSE). If you are evaluating it for a business or planning any commercial use, confirm permission with the project owner before proceeding. This summary does not change the license. See [third-party notices](THIRD_PARTY_NOTICES.md) for separately licensed components.
+Cyber Terrain Scout is released under the [MIT License](LICENSE): anyone may use, change, share and sell it, for any purpose, as long as the copyright and license notice stay with it. See [third-party notices](THIRD_PARTY_NOTICES.md) for separately licensed components.
