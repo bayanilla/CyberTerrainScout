@@ -8,7 +8,7 @@ import sys
 import tempfile
 from collections.abc import Callable
 
-from . import attack, bundle, netmap, pcap, resources, runname, scanners
+from . import attack, bundle, evtx, netmap, pcap, resources, runname, scanners, triage
 from .correlate import Config, correlate
 from .errors import UserError
 from .ioc_archive import is_archive, match_archive, read_archives
@@ -66,10 +66,17 @@ def _run_inputs(paths, outdir, cfg, overrides, article_previews, article_preview
     if previews and article_preview_cache is None:
         article_preview_cache = previews[0]           # a sample folder carries its own article overviews
     paths = [path for path in paths if not _not_telemetry(path)]
+    paths, packages, _package_files = triage.split(paths)   # Windows triage packages: only their .evtx are logs
+    for pkg in packages:
+        if pkg.rendered_only:
+            print(f"note: {pkg.computer}: {len(pkg.rendered_only)} event export(s) have no native .evtx copy "
+                  "and are not analyzed (collect without -NoEvtx).", file=sys.stderr)
     chosen = {os.path.realpath(path) for path in cfg.ioc_lists}
     archive_paths = [path for path in paths if os.path.realpath(path) in chosen or is_archive(path)]
     overrides = overrides or {}
     captures = [path for path in paths if path not in archive_paths and _is_capture(path, overrides)]
+    event_logs = [path for path in paths if path not in archive_paths and path not in captures
+                  and _is_evtx(path, overrides)]
     tell({"stage": "read"})
     budget = resources.plan(workdir=workdir)
     for warning in budget.warnings:
@@ -84,12 +91,13 @@ def _run_inputs(paths, outdir, cfg, overrides, article_previews, article_preview
                 os.makedirs(base, exist_ok=True)
             zeek_dir = tempfile.mkdtemp(prefix="cts-pcap-", dir=base)
             capture_logs, capture_stats = pcap.convert(captures, zeek_dir)
-        inputs = [path for path in paths if path not in archive_paths and path not in captures]
+        inputs = [path for path in paths if path not in archive_paths and path not in captures
+                  and path not in event_logs]
         ds = load(inputs + capture_logs, overrides,
                   workdir=workdir, skew_seconds=cfg.dedup_skew_seconds, budget=budget,
                   on_file=lambda s: tell({"stage": "file", "file": s.file, "format": s.fmt, "kept": s.kept}),
                   labels=labels)
-        ds.stats[:0] = capture_stats
+        ds.stats[:0] = capture_stats + evtx.skipped(event_logs, labels)   # .evtx are not read; noted
     finally:
         if zeek_dir:
             shutil.rmtree(zeek_dir, ignore_errors=True)
@@ -98,7 +106,7 @@ def _run_inputs(paths, outdir, cfg, overrides, article_previews, article_preview
         return _run(ds, archive_paths, outdir, cfg, article_previews, article_preview_cache, networks,
                     runname.clean(*((report or {}).get(k) for k in ("name", "description", "network"))),
                     tell, sweep_files=[p for p in paths if p not in archive_paths and os.path.isfile(p)],
-                    found=found)
+                    found=found, win_addresses=triage.host_addresses(packages))
     except Exception as exc:
         friendly = resources.explain(exc, budget)
         if friendly is not None:
@@ -110,6 +118,11 @@ def _run_inputs(paths, outdir, cfg, overrides, article_previews, article_preview
 
 PREVIEW_CACHE = "article_previews.json"
 NOTES = ("readme.md", "readme.txt")
+
+
+def _evtx_problems(ds) -> str:
+    """How to analyze Windows event logs, for the no-telemetry message when only .evtx were given."""
+    return (" " + evtx.SKIPPED) if any(st.fmt == "evtx" for st in ds.stats) else ""
 
 
 def _not_telemetry(path: str) -> bool:
@@ -154,14 +167,21 @@ def _is_capture(path: str, overrides: dict[str, str]) -> bool:
     return forced == "pcap" or (forced is None and pcap.is_pcap(path))
 
 
+def _is_evtx(path: str, overrides: dict[str, str]) -> bool:
+    forced = overrides.get(path) or overrides.get(os.path.basename(path))
+    return forced == "evtx" or (forced is None and evtx.is_evtx(path))
+
+
 def _run(ds, archive_paths, outdir, cfg, article_previews, article_preview_cache, networks=(), report=None,
-         tell=lambda event: None, sweep_files=(), found: bundle.Bundle | None = None):
+         tell=lambda event: None, sweep_files=(), found: bundle.Bundle | None = None,
+         win_addresses: list[dict] | None = None):
     from . import f5admin
     if (not ds.flows and not ds.threats and not ds.cloud_events and not f5admin.present(ds.zeek_events)
             and not ds.host_events and not (archive_paths and cfg.ioc_text_sweep and sweep_files)):
         raise UserError("No network telemetry was provided (or none could be parsed). "
                          "Add Zeek conn.log, Palo Alto traffic/threat logs, IDS alerts, a flow CSV, "
-                         "AWS CloudTrail, F5 BIG-IP or Linux host logs." + (_bundle_problems(found) if found else ""))
+                         "AWS CloudTrail, F5 BIG-IP, Linux host logs or a Hayabusa timeline of Windows event logs."
+                         + _evtx_problems(ds) + (_bundle_problems(found) if found else ""))
     archive, archive_stats = read_archives(archive_paths)
     ds.stats.extend(archive_stats)
     res = correlate(ds, cfg)
@@ -175,6 +195,11 @@ def _run(ds, archive_paths, outdir, cfg, article_previews, article_preview_cache
         summary = linuxlogs.build(ds, res)        # tables for normalized/, linked to hosts and flows
         if summary:
             res["linux_logs"] = summary
+    from . import winlogs
+    if winlogs.present(ds):
+        summary = winlogs.build(ds, res, win_addresses)   # Hayabusa alerts, tied to hosts by name and address
+        if summary:
+            res["windows_logs"] = summary
     res["attack"] = attack.summarize(res)          # ATT&CK techniques seen, CloudTrail's included
     res["report"] = report or runname.clean("", "")
     if networks:

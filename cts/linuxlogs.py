@@ -67,6 +67,8 @@ def build(ds, res: dict) -> dict | None:
     con = store.con
     if not _rows_view(con, ds):
         return None
+    if not con.execute("SELECT count(*) FROM hl WHERE stream IN ('syslog', 'auth', 'audit')").fetchone()[0]:
+        return None                               # only Windows alerts (winlogs.py), no Linux logs
     cts_hosts = {h["host"]: h.get("hostname") or "" for h in res.get("hosts", [])}
     scan_names = {ip: (v.get("hostname") or "") for ip, v in (ds.scanned_hosts or {}).items()}
     for ip, name in cts_hosts.items():

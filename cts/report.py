@@ -195,6 +195,9 @@ def _telemetry_report(res: dict, technical: bool) -> str:
     if technical and res.get("linux_logs"):
         from .linuxlogs import markdown_section as linux_section
         report += "\n" + linux_section(res["linux_logs"])
+    if technical and res.get("windows_logs"):
+        from .winlogs import markdown_section as windows_section
+        report += "\n" + windows_section(res["windows_logs"])
     return report
 
 
@@ -542,6 +545,9 @@ def technical_report(res: dict) -> str:
     if res.get("linux_logs"):
         from .linuxlogs import markdown_section as linux_section
         report += "\n" + linux_section(res["linux_logs"])
+    if res.get("windows_logs"):
+        from .winlogs import markdown_section as windows_section
+        report += "\n" + windows_section(res["windows_logs"])
     return report
 
 
@@ -914,6 +920,9 @@ def write_all(res: dict, ds, outdir: str, copies: bool = True) -> dict[str, str]
     if res.get("linux_logs"):
         from . import linuxlogs
         paths.update(linuxlogs.write(ds, outdir))       # always written: the only parsed copy of those logs
+    if res.get("windows_logs"):
+        from . import winlogs
+        paths.update(winlogs.write(ds, outdir))         # always written: the only parsed copy of those alerts
     return paths
 
 

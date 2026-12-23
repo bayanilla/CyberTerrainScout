@@ -36,7 +36,7 @@ No packaged GitHub Release is currently published. The installation guide distin
 
 ## Inputs and outputs
 
-Supported inputs include Zeek, firewall and IDS logs, AWS flow and audit logs, Microsoft Defender for Endpoint exports, Linux host logs, packet captures processed offline with Zeek, Nessus scans, and supported ZIP/TAR bundles. See [supported input formats](METHODS.md#inputs-and-normalization) for exact exports and limitations. With telemetry alone, vulnerability status remains unknown. Guessed log layouts can contribute to results before review; [confirm the mapping](docs/UNKNOWN_LOGS.md) before relying on those results.
+Supported inputs include Zeek, firewall and IDS logs, AWS flow and audit logs, Microsoft Defender for Endpoint exports, Linux host logs, Windows event log alerts read from [Hayabusa output](docs/WINDOWS_LOGS.md), packet captures processed offline with Zeek, Nessus scans, and supported ZIP/TAR bundles. See [supported input formats](METHODS.md#inputs-and-normalization) for exact exports and limitations. With telemetry alone, vulnerability status remains unknown. Guessed log layouts can contribute to results before review; [confirm the mapping](docs/UNKNOWN_LOGS.md) before relying on those results.
 
 Each run produces an executive summary, a technical report, Explorer HTML, and CSV/JSON results. Optional normalized copies and other artifacts depend on run settings.
 
