@@ -136,6 +136,15 @@ LINUX_LOGS = obj({   # Linux host logs (cts/linuxlogs.py), only when they were r
                                   "users": STR, "first": opt(STR), "last": opt(STR)})),
 })
 
+WINDOWS_LOGS = obj({   # Windows event log alerts from Hayabusa (cts/winlogs.py), only when read; rows in normalized/
+    "tables": counts(), "files": arr(STR), "alerts": INT, "levels": counts(), "window": arr(opt(STR)),
+    "hosts": arr(obj({"computer": STR, "host_ip": opt(STR), "linked_by": STR, "alerts": INT, "critical": INT,
+                      "high": INT, "medium": INT})),
+    "hosts_linked": INT, "alerts_with_addresses": INT,
+    "top_rules": arr(obj({"rule_title": STR, "rule_author": STR, "level": STR, "alerts": INT, "computers": STR,
+                          "first": opt(STR), "last": opt(STR)})),
+})
+
 SCHEMA = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "Cyber Terrain Scout results.json",
@@ -167,6 +176,7 @@ SCHEMA = {
         "cloud": CLOUD,
         "f5_admin": F5_ADMIN,
         "linux_logs": LINUX_LOGS,
+        "windows_logs": WINDOWS_LOGS,
         # MITRE ATT&CK technique ID -> name, hosts and count (cts/attack.py)
         "attack": {"type": "object", "additionalProperties": obj({"name": STR, "hosts": arr(STR), "count": INT})},
     }),

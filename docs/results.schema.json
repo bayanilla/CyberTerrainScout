@@ -2296,6 +2296,159 @@
         "password_guessing"
       ]
     },
+    "windows_logs": {
+      "type": "object",
+      "properties": {
+        "tables": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "alerts": {
+          "type": "integer"
+        },
+        "levels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "window": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "computer": {
+                "type": "string"
+              },
+              "host_ip": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "linked_by": {
+                "type": "string"
+              },
+              "alerts": {
+                "type": "integer"
+              },
+              "critical": {
+                "type": "integer"
+              },
+              "high": {
+                "type": "integer"
+              },
+              "medium": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "computer",
+              "host_ip",
+              "linked_by",
+              "alerts",
+              "critical",
+              "high",
+              "medium"
+            ]
+          }
+        },
+        "hosts_linked": {
+          "type": "integer"
+        },
+        "alerts_with_addresses": {
+          "type": "integer"
+        },
+        "top_rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rule_title": {
+                "type": "string"
+              },
+              "rule_author": {
+                "type": "string"
+              },
+              "level": {
+                "type": "string"
+              },
+              "alerts": {
+                "type": "integer"
+              },
+              "computers": {
+                "type": "string"
+              },
+              "first": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "last": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "rule_title",
+              "rule_author",
+              "level",
+              "alerts",
+              "computers",
+              "first",
+              "last"
+            ]
+          }
+        }
+      },
+      "required": [
+        "tables",
+        "files",
+        "alerts",
+        "levels",
+        "window",
+        "hosts",
+        "hosts_linked",
+        "alerts_with_addresses",
+        "top_rules"
+      ]
+    },
     "attack": {
       "type": "object",
       "additionalProperties": {
