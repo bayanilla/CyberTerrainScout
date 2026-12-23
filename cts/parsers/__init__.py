@@ -5,7 +5,7 @@ import gzip
 import os
 import re
 
-from . import cisco, cloudtrail, f5, filebeat, generic, juniper, linux, mde, nessus, paloalto, suricata, vpcflow, zeek
+from . import cisco, cloudtrail, f5, filebeat, generic, hayabusa, juniper, linux, mde, nessus, paloalto, suricata, vpcflow, zeek
 
 FORMATS = {
     "zeek": ("flows", zeek.parse),
@@ -20,6 +20,7 @@ FORMATS = {
     "suricata": ("flows", suricata.parse),
     "linux_syslog": ("host", linux.parse_syslog),
     "linux_audit": ("host", linux.parse_audit),
+    "hayabusa": ("host", hayabusa.parse),
     "generic": ("flows", generic.parse),
     "nessus": ("findings", nessus.parse_xml),
     "nessus_csv": ("findings", nessus.parse_csv),
@@ -42,6 +43,8 @@ def detect(path: str) -> str:
     low = first.lower()
     if "NessusClientData" in head:
         return "nessus"
+    if hayabusa.looks_like(head, first):
+        return "hayabusa"             # Windows event log alerts from Hayabusa (cts/evtx.py makes them)
     if linux.looks_like_audit(head):
         return "linux_audit"
     if linux.looks_like_journal(first):
