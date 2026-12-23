@@ -36,7 +36,7 @@ Todavía no hay una versión empaquetada publicada en GitHub Releases.
 
 ## Entradas, resultados y guías
 
-La herramienta admite formatos específicos de Zeek, firewalls, IDS, AWS, Microsoft Defender for Endpoint, Linux, alertas de registros de eventos de Windows generadas con [Hayabusa](docs/WINDOWS_LOGS.md) (inglés), Nessus, capturas procesadas sin conexión con Zeek y ciertos archivos ZIP/TAR. Consulta la [referencia de métodos y formatos](METHODS.md#inputs-and-normalization) (inglés). Si solo cargas telemetría, no se determina el estado de vulnerabilidad. Si la herramienta infiere la estructura de un registro, revisa ese mapeo antes de basarte en él.
+La herramienta admite formatos específicos de Zeek, firewalls, IDS, AWS, Microsoft Defender for Endpoint, Linux, alertas de registros de eventos de Windows leídas de la [salida de Hayabusa](docs/WINDOWS_LOGS.md) (inglés), Nessus, capturas procesadas sin conexión con Zeek y ciertos archivos ZIP/TAR. Consulta la [referencia de métodos y formatos](METHODS.md#inputs-and-normalization) (inglés). Si solo cargas telemetría, no se determina el estado de vulnerabilidad. Si la herramienta infiere la estructura de un registro, revisa ese mapeo antes de basarte en él.
 
 Cada análisis genera un resumen ejecutivo, un informe técnico, el Explorador en HTML y resultados en CSV y JSON. Las copias normalizadas dependen de la configuración.
 

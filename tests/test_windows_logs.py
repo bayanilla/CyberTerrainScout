@@ -1,7 +1,7 @@
 """Windows event logs through Hayabusa: reading its timeline (JSONL, JSON, CSV), Windows triage packages
 (Collect-WindowsTriage.ps1) and their address lists, .evtx files skipped with a note, and the normalized/
 tables with their links to CTS's hosts. Every record here is made up for the test, in the shape Hayabusa
-4.5.2 writes with ``dfir-timeline -t jsonl -p super-verbose -U -O``."""
+4.5.2 writes as JSONL with its super-verbose profile and UTC ISO 8601 times."""
 import csv
 import json
 import os
@@ -173,14 +173,15 @@ class TriageAndEvtx(unittest.TestCase):
         self.assertFalse(evtx.is_evtx(write(os.path.join(self.dir, "a.evtx"), b"not an event log")))
         st = evtx.skipped([os.path.join(self.dir, "renamed.log")])[0]
         self.assertEqual(st.fmt, "evtx")
-        self.assertIn("hayabusa dfir-timeline", st.notes[0])
+        self.assertIn("does not read .evtx", st.notes[0])
+        self.assertNotIn("dfir-timeline", st.notes[0])
 
     def test_only_evtx_says_how(self):
         write(os.path.join(self.dir, "in", "Security.evtx"), EVTX_HEAD)
         with self.assertRaises(Exception) as ctx:
             pipeline.run([os.path.join(self.dir, "in", "Security.evtx")], os.path.join(self.dir, "out"), Config(),
                          article_previews=False)
-        self.assertIn("Hayabusa", str(ctx.exception))
+        self.assertIn("does not read .evtx", str(ctx.exception))
 
 
 class Tables(unittest.TestCase):
@@ -238,7 +239,7 @@ class Tables(unittest.TestCase):
         inputs = {i["file"]: i for i in self.res["inputs"]}
         self.assertEqual(inputs["timeline.jsonl"]["format"], "hayabusa")
         self.assertEqual(inputs["00001-Security.evtx"]["format"], "evtx")
-        self.assertIn("hayabusa dfir-timeline", inputs["00001-Security.evtx"]["notes"][0])
+        self.assertIn("does not read .evtx", inputs["00001-Security.evtx"]["notes"][0])
         for name in ("DNS.json", "Addresses.json", "Manifest.json", "Summary.html", "00002-System.jsonl"):
             self.assertNotIn(name, inputs)
 
