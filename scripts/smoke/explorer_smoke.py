@@ -7,7 +7,8 @@ Opens each report's explorer.html in headless Chromium and walks every view the 
   * the page throws or logs a console error (any view), or
   * 3D draws fewer host bodies than there are hosts in the data, or three.js would draw fewer than it holds
     (the >1,024-host bug fixed in PR #23), or
-  * the Timeline draws fewer chords than it has flows, or puts a chord end at no position, or
+  * the Timeline's flat layout leaves a flow out of its activity strip or a flow end off every row, or its
+    3D tunnel draws fewer chords than it has flows, or puts a chord end at no position, or
   * on the all-networks map (a comparison), a network's reports stick out of its ring, or two networks'
     rings or reports overlap.
 
@@ -165,10 +166,19 @@ def check(page_path: Path, browser, shots: Path) -> list[str]:
     if page.evaluate("!!window.VFTimeline && !document.getElementById('btn-timeline').hidden"):
         page.click("#btn-timeline")
         step("timeline")
+        page.evaluate("VFTimeline.setMode('flat')")
         t = page.evaluate("VFTimeline.stats()")
         if t["drawn"] != t["flows"] or t["misplaced"]:
-            problems.append(f"timeline: {t['flows']} flows in the data, {t['drawn']} drawn, "
-                            f"{t['misplaced']} chord ends with no position")
+            problems.append(f"timeline (flat): {t['flows']} flows in the data, {t['drawn']} in the activity strip, "
+                            f"{t['misplaced']} flow ends on no row")
+        if page.evaluate("VFTimeline.can3d"):
+            page.evaluate("VFTimeline.setMode('3d')")
+            step("timeline-tunnel")
+            t = page.evaluate("VFTimeline.stats()")
+            if t["drawn"] != t["flows"] or t["misplaced"]:
+                problems.append(f"timeline (tunnel): {t['flows']} flows in the data, {t['drawn']} drawn, "
+                                f"{t['misplaced']} chord ends with no position")
+            page.evaluate("VFTimeline.setMode('flat')")
         page.evaluate("VFTimeline.close()")
 
     if page.evaluate("!!window.VFInvestigate && !document.getElementById('btn-investigate').hidden"):
