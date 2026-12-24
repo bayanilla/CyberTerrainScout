@@ -302,9 +302,10 @@ function placeInet(yaw, resort = true) {
   if (typeof placeAws === 'function' && awsNode) placeAws();
 }
 // ---------------------------------------------------------------- AWS account (CloudTrail)
-// One node stands for the AWS account: next to the internet arc in 3D, at the top right in Flat, beside the
-// host in a host's view. Beams run to it from every address that called the AWS API: inside hosts up from
-// their pillars, outside addresses from their place on the arc. Callers with flagged calls glow red.
+// One node stands for the AWS account: above the internet arc in 3D, at the top right in Flat, beside the
+// host in a host's view. On the overview it is a title, not a destination: no lines run to it, because
+// CloudTrail records API calls, not network traffic. Clicking it opens the account's API calls in the panel; an outside address with flagged calls carries a
+// small red AWS tag instead (drawAwsTag) and opens just its own calls.
 const CLOUD = D.cloud || null;
 // with CloudTrail only, the 'hosts' are identities and resources
 const nHosts = n => CLOUD && CLOUD.standins ? `${n} item${n === 1 ? '' : 's'}` : `${n} host${n === 1 ? '' : 's'}`;
@@ -333,40 +334,6 @@ function placeAws() {
     awsNode.ox = (maxX > -1e9 ? maxX : 0) + 260; awsNode.oy = (minY < 1e9 ? minY : 0) - 40; awsNode.oz = 0;
   }
   awsNode.tx = awsNode.ox; awsNode.ty = awsNode.oy; awsNode.tz = awsNode.oz; awsNode.ta = 1; awsNode.tr = 13;
-}
-// the callers drawn on the overview: [render node, caller row]
-function awsCallers() {
-  if (!CLOUD) return [];
-  const out = [];
-  (CLOUD.callers || []).forEach(c => {
-    const n = c.where === 'inside' ? nodes.get(c.ip) : nodes.get('inet:' + c.ip);
-    if (n && n.a > 0.02) out.push([n, c]);
-  });
-  return out;
-}
-function awsBeams3d(L, flows, cm) {
-  if (!awsNode || awsNode.a < 0.02 || cm < 0.02) return;
-  const hn = state.hover;
-  awsCallers().forEach(([n, c]) => {
-    const bad = c.flagged > 0, on = !hn || hn === n || hn === awsNode;
-    const col = RGB(bad ? FLAG_COL : AWS_COL), al = Math.min(n.a, awsNode.a) * cm * (bad ? 0.75 : 0.2) * (on ? 1 : 0.15);
-    const lift = n.inet ? 40 : 150;
-    const cc = [n.x, n.y, n.z, (n.x + awsNode.x) / 2, (n.y + awsNode.y) / 2, Math.max(n.z, awsNode.z) + lift, awsNode.x, awsNode.y, awsNode.z];
-    L.quad(cc[0], cc[1], cc[2], cc[3], cc[4], cc[5], cc[6], cc[7], cc[8], 16, bad ? 1.8 : 1, col, al, !bad && c.where === 'outside');
-    if (on && (bad || hn) && state.motion) flows.push({c: cc, col, al: Math.min(1, al * 1.6), size: 3.2, speed: 0.16});
-  });
-}
-function awsLines2d(T) {
-  if (!awsNode || awsNode.a < 0.02 || state.mode !== 'overview') return;
-  const [ax, ay] = toS(awsNode.x, awsNode.y);
-  awsCallers().forEach(([n, c]) => {
-    if (n.inet) return;
-    const [x, y] = toS(n.x, n.y), bad = c.flagged > 0;
-    ctx.globalAlpha = Math.min(n.a, awsNode.a) * (bad ? 0.8 : 0.25); ctx.strokeStyle = bad ? FLAG_COL : AWS_COL; ctx.lineWidth = bad ? 1.8 : 1;
-    ctx.setLineDash(bad ? [] : [4, 5]); ctx.beginPath(); ctx.moveTo(x, y);
-    ctx.quadraticCurveTo((x + ax) / 2, Math.min(y, ay) - 60, ax, ay); ctx.stroke(); ctx.setLineDash([]);
-  });
-  ctx.globalAlpha = 1;
 }
 // a host's view: the account below the host, an arrow from the host for its own calls, one from each
 // outside address on the left that called the API, and a red arrow when a call about this host was flagged
@@ -472,9 +439,12 @@ function awsFlagRow(f) {
 function renderAwsPanel() {
   const p = $('panel'), cl = CLOUD.callers || [];
   const counts = Object.entries(CLOUD.rule_counts || {}).sort((a, b) => b[1] - a[1]);
-  const callerRow = c => `<div class="fd"><b>${c.where === 'inside' && D.focus[c.ip] ? `<button type="button" class="linkish" data-go="${esc(c.ip)}">${esc(c.name)}</button>` : esc(c.name)}</b>` +
+  const callerRow = c => `<div class="fd"><b>${c.where === 'inside' && D.focus[c.ip] ? `<button type="button" class="linkish" data-go="${esc(c.ip)}">${esc(c.name)}</button>` : c.where === 'outside' ? `<button type="button" class="linkish" data-aws-caller="${esc(c.name)}">${esc(c.name)}</button>` : esc(c.name)}</b>` +
     ` <span class="meta">${esc(c.where)} · ${c.events} call(s) · ${c.denied} denied${c.flagged ? ` · <span style="color:${FLAG_COL}">${c.flagged} flagged</span>` : ''}` +
-    `${c.flows_near ? ` · ${c.flows_near} flow(s) near these calls` : ''}<br>${(c.identities || []).slice(0, 3).map(x => esc(x[0])).join(', ')}</span></div>`;
+    `${c.flows_near ? ` · ${c.flows_near} flow(s) near these calls` : ''}<br>${(c.identities || []).slice(0, 3).map(x => esc(x[0])).join(', ')}` +
+    `${(c.calls || []).length ? '<br>' + c.calls.slice(0, 5).map(x => esc(x[0]) + (x[1] > 1 ? ` ×${x[1]}` : '')).join(', ') : ''}</span></div>`;
+  const pairs = rows => rows.map(([k, n]) => `${esc(String(k).replace('.amazonaws.com', ''))} (${Number(n).toLocaleString()})`).join(', ');
+  const svc = CLOUD.services || [], reg = CLOUD.regions || [];
   p.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><h2>${esc(CLOUD.label)}</h2>` +
     `<div class="ipline">CloudTrail · ${esc((CLOUD.window[0] || '').slice(0, 16).replace('T', ' '))} to ${esc((CLOUD.window[1] || '').slice(0, 16).replace('T', ' '))} UTC</div></div>` +
     `<span class="cloud-tag big">AWS</span></div>` +
@@ -482,13 +452,47 @@ function renderAwsPanel() {
     `<div class="stat pink"><b>${CLOUD.events.toLocaleString()}</b><span>API calls · ${CLOUD.denied.toLocaleString()} denied</span></div></div>` +
     (counts.length ? `<p class="cloud-pills">${counts.map(([r, n]) => `<span class="cloud-pill ${esc((CLOUD.rules[r] || {}).severity)}">${esc(ruleTitle(r))} ×${n}</span>`).join(' ')}</p>` : '') +
     (document.getElementById('investigate-view') ? `<p style="margin:10px 0 0"><button type="button" id="btn-investigate-aws">Investigate from here</button></p>` : '') +
+    `<p class="direction-note">These are API calls recorded by CloudTrail, not network traffic to the account. ` +
+      `Each caller address below signed in as an identity and called the AWS API.</p>` +
+    (svc.length ? `<p class="direction-note"><b>Services called:</b> ${pairs(svc)}</p>` : '') +
+    (reg.length ? `<p class="direction-note"><b>Regions:</b> ${pairs(reg)}</p>` : '') +
     `<h3>Flagged calls</h3>` + ((CLOUD.flagged || []).slice(0, 40).map(awsFlagRow).join('') || '<div class="fd">None.</div>') +
-    `<h3>Caller addresses</h3>` + cl.slice(0, 30).map(callerRow).join('') +
+    `<h3>Caller addresses <span class="m">and the API calls each made</span></h3>` + cl.slice(0, 30).map(callerRow).join('') +
     `<h3>Identities</h3>` + (CLOUD.identities || []).slice(0, 15).map(x => `<div class="fd"><b>${esc(x.id)}</b> <span class="meta">${esc(x.type)} · ${x.events} call(s)` +
       `${x.flagged ? ` · <span style="color:${FLAG_COL}">${x.flagged} flagged</span>` : ''}<br>from ${(x.ips || []).slice(0, 4).map(i => esc(i[0])).join(', ') || '–'}</span></div>`).join('') +
     `<div class="note">Flagged calls are leads to check, not proof: an administrator creating an access key is routine; the same call from an unknown outside address is not.</div>`;
   p.hidden = false; p.scrollTop = 0;
   const inv = $('btn-investigate-aws'); if (inv) inv.onclick = () => { if (window.VFInvestigate) window.VFInvestigate.open('aws:account'); };
+}
+// an outside address that made flagged AWS API calls: a small red AWS tag over its dot, in place of a
+// line to the account, so the warning stays on the map without looking like traffic
+const awsFlaggedCaller = ip => { const c = callerOf(ip); return c && c.where === 'outside' && c.flagged > 0 ? c : null; };
+function drawAwsTag(x, y, r) {
+  const w = 24, h = 11, bx = x - w / 2, by = y - r - h - 6;
+  ctx.fillStyle = HOLLOW || 'rgba(20,10,14,.95)'; ctx.strokeStyle = FLAG_COL; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, w, h, 3) : ctx.rect(bx, by, w, h); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = FLAG_COL; ctx.font = '700 8px ui-monospace,Menlo,monospace'; ctx.textAlign = 'center'; ctx.fillText('AWS', x, by + 8.5);
+}
+// one outside address's AWS calls: what it called, as whom, and its flagged calls
+function renderAwsCallerPanel(c) {
+  const p = $('panel'), ip = c.name;
+  const fl = (CLOUD.flagged || []).filter(f => f.ip === ip || f.caller === ip);
+  const pairs = rows => (rows || []).map(([k, n]) => `${esc(k)} (${Number(n).toLocaleString()})`).join(', ');
+  const key = 'ip:' + ip;
+  p.innerHTML = `<div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><h2>${esc(ip)}</h2>` +
+    `<div class="ipline">Outside address · AWS API calls to ${esc(CLOUD.label)}</div></div><span class="cloud-tag big">AWS</span></div>` +
+    `<div class="stats"><div class="stat red"><b>${c.flagged}</b><span>flagged calls</span></div>` +
+    `<div class="stat pink"><b>${c.events.toLocaleString()}</b><span>API calls · ${c.denied} denied</span></div></div>` +
+    `<p class="direction-note">API calls recorded by CloudTrail, ${esc(utcTxt(c.first))} to ${esc(utcTxt(c.last))} UTC. These are not network traffic.</p>` +
+    ((c.identities || []).length ? `<p class="direction-note"><b>Signed in as:</b> ${pairs(c.identities)}</p>` : '') +
+    ((c.calls || []).length ? `<p class="direction-note"><b>Calls:</b> ${pairs(c.calls)}</p>` : '') +
+    ((c.keys || []).length ? `<p class="direction-note"><b>Access keys:</b> ${pairs(c.keys)}</p>` : '') +
+    `<h3>Flagged calls</h3>` + (fl.map(awsFlagRow).join('') || '<div class="fd">None listed.</div>') +
+    `<p style="margin:10px 0 0"><button type="button" data-aws-open="1">AWS account activity</button>` +
+    (iocIds.has(key) ? ` <button type="button" id="btn-aws-ioc">Indicator details</button>` : '') + '</p>' +
+    `<div class="note">Flagged calls are leads to check, not proof.</div>`;
+  p.hidden = false; p.scrollTop = 0;
+  const b = $('btn-aws-ioc'); if (b) b.onclick = () => document.dispatchEvent(new CustomEvent('ioc:open', {detail: {id: key}}));
 }
 (D.internet || []).slice(0, 60).forEach((e, i) => {
   const id = 'inet:' + e.ip;
@@ -809,7 +813,6 @@ function frame(now) {
     }
   });
   ctx.globalAlpha = 1;
-  awsLines2d(T);
   // nodes
   const order = [...nodes.values()].filter(n => n.a > 0.02).sort((a, b) => a.a - b.a);
   order.forEach(n => drawNode(n, T));
@@ -1039,6 +1042,7 @@ function drawNode(n, T) {
     ctx.strokeStyle = C('#2ee6d6'); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, r + gap, 0, 7); ctx.stroke();
   }
   if (hov && !sel) { ctx.strokeStyle = LIGHT ? '#1b1c1e' : '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 7); ctx.stroke(); }
+  if (n.ext && CLOUD && awsFlaggedCaller(n.d.id)) drawAwsTag(x, y, r);
   if (n.d.cloud && !n.ext && (sel || hov || sc > 0.3 || state.mode === 'focus' || n.d.cloud[1])) {   // AWS API caller: a small cloud badge
     const bx = x + r * 0.8 + 3, by = y - r * 0.8 - 3, bad = n.d.cloud[1] > 0;
     ctx.fillStyle = bad ? FLAG_COL : AWS_COL; ctx.strokeStyle = LABEL_HALO; ctx.lineWidth = 2;
@@ -1236,7 +1240,6 @@ function overviewScene(L, T, cm, cs, cdz) {
       });
     });
   }
-  awsBeams3d(L, flows, cm);
   return flows;
 }
 function draw3d(now, dt, k) {
@@ -1435,6 +1438,7 @@ cv.addEventListener('pointerup', e => {
     return;
   }
   if (n.aws) { renderAwsPanel(); return; }
+  if (n.ext && CLOUD && awsFlaggedCaller(n.d.id)) { renderAwsCallerPanel(awsFlaggedCaller(n.d.id)); return; }
   if (n.inet) {
     const key = 'ip:' + n.d.id;
     if (iocIds.has(key)) document.dispatchEvent(new CustomEvent('ioc:open', {detail: {id: key}}));
@@ -1514,7 +1518,8 @@ function tip(n, x, y) {
         (beamDir(t) === 'both' && t[1] !== 'outbound' ? ` <span style="color:${RETURN}">+ host connected out</span>` : '')).join('<br>') +
       (more > 0 ? `<br><span class="m">+${more} more host(s)</span>` : '') +
       (callerOf(e.ip) ? `<br><span style="color:${callerOf(e.ip).flagged ? FLAG_COL : AWS_COL}">Called the AWS API ${callerOf(e.ip).events}×` + (callerOf(e.ip).flagged ? `, ${callerOf(e.ip).flagged} flagged` : '') + '</span>' : '') +
-      (iocIds.has('ip:' + e.ip) ? '<br><span style="color:' + C('#2ee6d6') + '">Click for indicator details</span>' : '<br><span class="m">Click to focus its top target</span>');
+      (awsFlaggedCaller(e.ip) ? `<br><span style="color:${FLAG_COL}">Click for its AWS calls</span>` :
+        iocIds.has('ip:' + e.ip) ? '<br><span style="color:' + C('#2ee6d6') + '">Click for indicator details</span>' : '<br><span class="m">Click to focus its top target</span>');
   } else if (n.domain) {
     const observed = n.info.observed && n.info.observed['dns event'];
     h = `<b>${esc(n.d.id)}</b> <span class="m">Indicator domain · ${observed ? 'observed DNS query' : 'observed domain match'}</span>` +
@@ -2173,6 +2178,7 @@ function renderPanel(id) {
 $('panel').addEventListener('click', e => {
   const go = e.target.closest('[data-go]'); if (go) { focus(go.dataset.go); return; }
   if (e.target.closest('[data-aws-open]')) { renderAwsPanel(); return; }
+  const ac = e.target.closest('[data-aws-caller]'); if (ac) { const c = callerOf(ac.dataset.awsCaller); if (c) renderAwsCallerPanel(c); return; }
   const expand = e.target.closest('[data-ip-expand]');
   if (expand) { panelLists[expand.dataset.ipExpand].expanded = true; renderIpList(expand.dataset.ipExpand); return; }
   const collapse = e.target.closest('[data-ip-collapse]');
@@ -2239,9 +2245,10 @@ const ABOUT = telemetryOnly ? {
   '3d': 'Each platform is a subnet and each pillar a host; <b>taller</b> means a higher risk score. Outside addresses sit on the arc above: <b>beams down</b> reach a host, <b>violet beams up</b> are hosts calling out. Click a host for detail.',
   focus: h => `<b>${esc(h)}</b> in the middle. <b>Left:</b> outside addresses that touched it (north/south). <b>Right:</b> internal hosts it can reach, colored by how likely a compromise could spread there (east/west). Esc or ← All hosts goes back.`,
 };
+if (CLOUD && !CLOUD.standins) ABOUT['3d'] = ABOUT['3d'].replace('Click a host for detail.', 'The <b>AWS account</b> at the top is a summary of its API calls, not a traffic destination: click it for the calls. Click a host for detail.');
 if (CLOUD && CLOUD.standins) {
   ABOUT.flat = 'CloudTrail only: each dot is an AWS identity (user, role, root) or a resource it touched (bucket, secret, instance, security group), grouped by kind and coloured by its worst flagged call. Lines join an identity to the resources it used. Click one for its calls.';
-  ABOUT['3d'] = 'CloudTrail only: platforms group AWS identities and the resources they touched; a <b>dashed ring</b> marks one with flagged calls. The addresses that made the calls sit on the arc above, with <b>beams down</b> to the identities they used; <b>red beams</b> run to the AWS account from addresses with flagged calls. Click one for its calls.';
+  ABOUT['3d'] = 'CloudTrail only: platforms group AWS identities and the resources they touched; a <b>dashed ring</b> marks one with flagged calls. The addresses that made the calls sit on the arc above, with <b>beams down</b> to the identities they used; red ones carry flagged calls. Click one for its calls, or the <b>AWS account</b> at the top for all of them.';
   ABOUT.focus = h => `<b>${esc(h)}</b> in the middle. <b>Left:</b> the addresses that made its calls. <b>Right:</b> the resources it touched (or, for a resource, who touched it). Flagged calls are leads to check, not proof. Esc or ← All hosts goes back.`;
 }
 if (COMBINED) {
