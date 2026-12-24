@@ -4,12 +4,9 @@ Notable changes for analysts and operators. Each release's image is published as
 `ghcr.io/bayanilla/cyberterrainscout:<version>`. Reports keep the version they were made with; analyze
 again to get a release's changes.
 
-## Unreleased
-
-- Fixed: after the Timeline's 3D tunnel had been shown once, switching to Flat left a frozen picture of the tunnel and its labels behind the host rows.
-
 ## 0.2.0 (2026-12-23)
 
+- Fixed: after the Timeline's 3D tunnel had been shown once, switching to Flat left a frozen picture of the tunnel and its labels behind the host rows.
 - Windows event logs through Hayabusa: a timeline from [Hayabusa](https://github.com/Yamato-Security/hayabusa) (JSONL, JSON or CSV) is read into DuckDB-ready Parquet tables in `normalized/`: `win_detections` (every alert, with level, rule title and author, MITRE tags, addresses and event details), `win_hosts` and `win_addresses`, with a column guide (`normalized/WINDOWS_LOGS.md`). Windows triage packages from `Collect-WindowsTriage.ps1` are recognised: their computer name and address list tie the Windows host names in the alerts to IP addresses in network telemetry, and the rest of the package is left out of the analysis. The technical report adds a Windows event logs section. CTS only reads Hayabusa's output: it does not run, ship or call Hayabusa, and does not read `.evtx`; `.evtx` inputs are listed with a note. A run can be a Hayabusa timeline alone. See [docs/WINDOWS_LOGS.md](docs/WINDOWS_LOGS.md).
 - The Explorer's Timeline opens in a new flat layout made for reading an incident: an activity strip over the whole run that you drag on to zoom, one row per host or outside address (the ones with alerts or indicator lookups first, in the order they got involved) with its traffic as bars and its events as markers, and an event table under it that follows the time shown and the filters, sorts, exports to CSV and, in a case, pins several events at once. A filter box narrows it to a host, address or text. The 3D time tunnel is still there as the "3D tunnel" layout.
 - The flat Timeline shows Windows event log alerts (Hayabusa) as markers coloured by level on each Windows host's row, beside its traffic, with the rule's author in the event table; a computer with no address gets a row of its own, and a run of Windows logs alone gets a Timeline too.
