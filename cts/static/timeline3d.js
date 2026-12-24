@@ -59,12 +59,11 @@ const BRAND_LOGO = (BRAND_IMG || {}).src || '';
 const BRAND_SMALL = !!(BRAND_IMG && BRAND_IMG.classList.contains('logo-small'));
 const WINS = HRS > 72 ? [6, 12, 24] : HRS > 12 ? [2, 6, 12] : [0.5, 1, 3];
 let WIN = WINS[1];
-root.innerHTML = `<canvas id="tl-canvas" aria-label="Flows over time"></canvas><div id="tl-labels"></div>
-<header class="tl-top">${BRAND_LOGO.startsWith('data:image/') ? `<img class="tl-logo${BRAND_SMALL ? ' logo-small' : ''}" src="${esc(BRAND_LOGO)}" alt="" aria-hidden="true">` : ''}<div class="tl-title"><div class="t">${esc(BRAND)} · Timeline</div><div class="s" id="tl-sub"></div></div>
+root.innerHTML = `<header class="tl-top">${BRAND_LOGO.startsWith('data:image/') ? `<img class="tl-logo${BRAND_SMALL ? ' logo-small' : ''}" src="${esc(BRAND_LOGO)}" alt="" aria-hidden="true">` : ''}<div class="tl-title"><div class="t">${esc(BRAND)} · Timeline</div><div class="s" id="tl-sub"></div></div>
   <div class="seg tl-mode" role="group" aria-label="Timeline layout"><button type="button" data-mode="flat" title="Hosts in rows on a straight time axis, with the event table (F)">Flat</button><button type="button" data-mode="3d" title="The 3D time tunnel (T)"${supported ? '' : ' hidden'}>3D tunnel</button></div>
   <div class="seg" role="group" aria-label="View"><button type="button" data-view="flat" title="Flat network view (2)">Flat</button><button type="button" data-view="3d" title="3D network view (3)">3D</button><button type="button" data-view="paths" title="Attack paths (P)">Attack paths</button><button type="button" class="on" aria-current="true" title="Timeline (Esc to go back)">Timeline</button><button type="button" data-view="investigate" title="Investigate outward from one lead (N)" hidden>Investigate</button></div>
   <span class="tl-qwrap"><button type="button" id="tl-about-toggle" aria-controls="tl-about" aria-expanded="false" aria-label="What am I looking at?" title="What am I looking at? (?)">?</button></span></header>
-<p id="tl-about" hidden></p><div id="tl2d" hidden></div><div id="tl3d">
+<p id="tl-about" hidden></p><div id="tl2d" hidden></div><div id="tl3d"><canvas id="tl-canvas" aria-label="Flows over time"></canvas><div id="tl-labels"></div>
 <aside class="tl-side"><h3>Time window</h3><div class="tl-winbtns" role="group" aria-label="Window length">${WINS.map(w => `<button type="button" data-w="${w}">${w < 1 ? w * 60 + ' min' : w + ' h'}</button>`).join('')}</div>
   <input id="tl-scrub" type="range" min="0" step="any" aria-label="Window start"><div id="tl-win"></div><div id="tl-sample"></div></aside>
 <div class="tl-legend" id="tl-legend"></div>

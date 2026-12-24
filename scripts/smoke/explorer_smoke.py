@@ -8,7 +8,8 @@ Opens each report's explorer.html in headless Chromium and walks every view the 
   * 3D draws fewer host bodies than there are hosts in the data, or three.js would draw fewer than it holds
     (the >1,024-host bug fixed in PR #23), or
   * the Timeline's flat layout leaves a flow out of its activity strip or a flow end off every row, or its
-    3D tunnel draws fewer chords than it has flows, or puts a chord end at no position, or
+    3D tunnel draws fewer chords than it has flows, or puts a chord end at no position, or any part of the
+    tunnel still shows after switching back to Flat, or
   * on the all-networks map (a comparison), a network's reports stick out of its ring, or two networks'
     rings or reports overlap.
 
@@ -179,6 +180,12 @@ def check(page_path: Path, browser, shots: Path) -> list[str]:
                 problems.append(f"timeline (tunnel): {t['flows']} flows in the data, {t['drawn']} drawn, "
                                 f"{t['misplaced']} chord ends with no position")
             page.evaluate("VFTimeline.setMode('flat')")
+            step("timeline-flat-after-tunnel")
+            # nothing of the tunnel may stay on screen once Flat is chosen again
+            left = page.evaluate("[...document.querySelectorAll('#tl-canvas, #tl-labels, #timeline-view .tl-side, "
+                                 "#timeline-view .tl-cams, #tl-legend')].filter(e => e.getClientRects().length).map(e => e.id || e.className)")
+            if left:
+                problems.append(f"timeline: the tunnel's {', '.join(left)} still show in Flat")
         page.evaluate("VFTimeline.close()")
 
     if page.evaluate("!!window.VFInvestigate && !document.getElementById('btn-investigate').hidden"):
