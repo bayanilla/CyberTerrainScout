@@ -4,6 +4,10 @@ Notable changes for analysts and operators. Each release's image is published as
 `ghcr.io/bayanilla/cyberterrainscout:<version>`. Reports keep the version they were made with; analyze
 again to get a release's changes.
 
+## Unreleased
+
+- Fixed: after the Timeline's 3D tunnel had been shown once, switching to Flat left a frozen picture of the tunnel and its labels behind the host rows.
+
 ## 0.2.0 (2026-12-23)
 
 - Windows event logs through Hayabusa: a timeline from [Hayabusa](https://github.com/Yamato-Security/hayabusa) (JSONL, JSON or CSV) is read into DuckDB-ready Parquet tables in `normalized/`: `win_detections` (every alert, with level, rule title and author, MITRE tags, addresses and event details), `win_hosts` and `win_addresses`, with a column guide (`normalized/WINDOWS_LOGS.md`). Windows triage packages from `Collect-WindowsTriage.ps1` are recognised: their computer name and address list tie the Windows host names in the alerts to IP addresses in network telemetry, and the rest of the package is left out of the analysis. The technical report adds a Windows event logs section. CTS only reads Hayabusa's output: it does not run, ship or call Hayabusa, and does not read `.evtx`; `.evtx` inputs are listed with a note. A run can be a Hayabusa timeline alone. See [docs/WINDOWS_LOGS.md](docs/WINDOWS_LOGS.md).
