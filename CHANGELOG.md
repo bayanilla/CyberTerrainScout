@@ -4,6 +4,10 @@ Notable changes for analysts and operators. Each release's image is published as
 `ghcr.io/bayanilla/cyberterrainscout:<version>`. Reports keep the version they were made with; analyze
 again to get a release's changes.
 
+## Unreleased
+
+- Explorer: no more lines between addresses and the AWS account. CloudTrail records API calls, not network traffic, so the beams from caller addresses and AWS hosts up to the account (3D) and the lines to it (Flat) made the calls look like traffic. The account stays at the top as a title with its call and flagged counts; click it to open its API calls in the side panel, which now also lists the services and regions called and the top calls from each caller address. An outside address that made flagged calls carries a small red AWS tag on its dot instead; click it for just that address's calls. Lines between caller addresses and the identities they used (CloudTrail only) and a host's own view are unchanged.
+
 ## 0.2.0 (2026-12-23)
 
 - Fixed: after the Timeline's 3D tunnel had been shown once, switching to Flat left a frozen picture of the tunnel and its labels behind the host rows.

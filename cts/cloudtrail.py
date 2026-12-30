@@ -515,6 +515,7 @@ def explorer(data: dict, cloud: dict) -> None:
         "label": account_label(cloud), "accounts": cloud["accounts"], "events": cloud["events"],
         "denied": cloud["denied"], "window": cloud["window"], "rules": cloud["rules"],
         "rule_counts": cloud["rule_counts"], "standins": cloud.get("standins", False),
+        "services": cloud.get("services", [])[:12], "regions": cloud.get("regions", [])[:6],
         "callers": [_slim(c, who + ("ip", "name", "where", "host", "flows_near"))
                     for c in cloud["callers"][:MAX_EXPLORER_CALLERS]],
         "callers_total": cloud["callers_total"],
