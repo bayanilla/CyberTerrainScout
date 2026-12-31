@@ -308,11 +308,15 @@ class Store:
     # The Explorer reads flows only through these methods. Per-pair rollups stream in batches, and
     # the outside addresses of each host come grouped by host, so the Explorer never holds every
     # host-to-internet pair in memory at once.
+    def addresses(self) -> list[str]:
+        """Every address in the flows, either end."""
+        return [r[0] for r in self.con.execute(
+            "SELECT src_ip FROM flows UNION SELECT dst_ip FROM flows").fetchall() if r[0]]
+
     def explorer_tables(self, ext, hosts) -> None:
         """Tables the Explorer queries join on: every address in the flows and whether it is
         outside (``ext(ip)``), and the hosts that get a card (``hosts``)."""
-        ips = [r[0] for r in self.con.execute(
-            "SELECT src_ip FROM flows UNION SELECT dst_ip FROM flows").fetchall()]
+        ips = self.addresses()
         self.insert_rows("explore_ip", {"ip": "VARCHAR", "ext": "BOOLEAN"}, ((ip, bool(ext(ip))) for ip in ips))
         self.insert_rows("explore_hosts", {"ip": "VARCHAR"}, ((ip,) for ip in set(hosts)))
 

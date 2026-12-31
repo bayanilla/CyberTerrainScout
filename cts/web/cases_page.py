@@ -297,6 +297,7 @@ def home(req):
             f'<div class="tiles">{tiles}</div>{filters if everything else ""}{table}{unfiled}'
             '<p class="hint"><a href="/analyze">Analyze files without a case</a> · <a href="/settings">Security Assistant settings</a>'
             ' · <a href="/branding">Branding</a> · <a href="/team">Team and SLA targets</a>'
+            ' · <a href="/ipinfo">Country and network data</a>'
             + (f' · You are {html.escape(me)}' if me else "") + '</p>')
     req.send(200, page("Investigations", body))
 

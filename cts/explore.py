@@ -564,13 +564,12 @@ def build(res: dict, ds, cfg: Config | None = None, cap: int | None | str = "set
     addr = address_data(addresses_path)
     if addr is not None:
         data["addresses"] = addr
-    geo = store.countries(ext)       # the firewall's country for outside addresses (Palo Alto logs)
-    if geo:
-        data["geo"] = {ip: key for ip, (key, _) in sorted(geo.items())}
-        data["country_names"] = dict(sorted(set(geo.values())))
+    # outside addresses: the firewall's country first, then IPinfo Lite's, and the network owner
+    from . import aggressive, ipinfo
+    places = ipinfo.places(store.countries(ext), (ip for ip in store.addresses() if ext(ip)))
+    data.update(places.page())
     # Scanners view: outside addresses that touched more than the run's limit of hosts (aggressive.py)
-    from . import aggressive
-    agg = aggressive.page_data(store, ext, geo, int(res["config"].get("aggressive_min_hosts")
+    agg = aggressive.page_data(store, ext, places, int(res["config"].get("aggressive_min_hosts")
                                                      or aggressive.DEFAULT_MIN_HOSTS))
     if agg is not None:
         # a destination logged under its public address opens the host it is translated to

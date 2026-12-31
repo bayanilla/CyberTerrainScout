@@ -153,17 +153,28 @@ def _island(data: dict, k: int, shared: dict, iocs: dict) -> dict:
             "subnets": [{**s, "id": _sid(s["id"], k), "net": k} for s in data.get("subnets") or []]}
 
 
-def _geo(geo: dict, names: dict, internet: list, focus: dict) -> dict:
-    """The Explorer's country table (explore.build's "geo" and "country_names") for the outside
-    addresses this map shows: the internet panel's and the host cards' lists."""
+def _geo(geo: dict, names: dict, internet: list, focus: dict, owners: dict | None = None) -> dict:
+    """The Explorer's country and network owner tables (explore.build's "geo", "country_names",
+    "geo_ipinfo", "asn", "as_names" and "ipinfo"; see ipinfo.Places.page) for the outside addresses
+    this map shows: the internet panel's and the host cards' lists."""
     shown = {e["ip"] for e in internet}
     for card in focus.values():
         for a in (card or {}).get("attackers") or ():
             shown.add(a.get("ip"))
     kept = {ip: key for ip, key in geo.items() if ip in shown}
-    if not kept:
-        return {}
-    return {"geo": kept, "country_names": {k: names.get(k, k) for k in sorted(set(kept.values()))}}
+    out: dict = {}
+    if kept:
+        out = {"geo": kept, "country_names": {k: names.get(k, k) for k in sorted(set(kept.values()))}}
+    o = owners or {}
+    if o.get("ipinfo"):
+        out["ipinfo"] = o["ipinfo"]
+        if looked := sorted(ip for ip in o["looked_up"] if ip in kept):
+            out["geo_ipinfo"] = looked
+        asn = {ip: a for ip, a in o["asn"].items() if ip in shown}
+        if asn:
+            out["asn"] = asn
+            out["as_names"] = {a: o["as_names"].get(a, ["", ""]) for a in sorted(set(asn.values()))}
+    return out
 
 
 def build(result: dict, log=None) -> tuple[dict | None, list[dict], list[str]]:
@@ -186,6 +197,7 @@ def build(result: dict, log=None) -> tuple[dict | None, list[dict], list[str]]:
     briefs: dict = {}
     geo: dict = {}           # the firewalls' countries for outside addresses, over every report
     geo_names: dict = {}
+    owners: dict = {"ipinfo": None, "looked_up": set(), "asn": {}, "as_names": {}}   # IPinfo Lite's
     counts = {"hosts": 0, "flows": 0, "p1": 0, "alerts": 0}
     window: list = [None, None]
     vuln_data = False
@@ -239,6 +251,13 @@ def build(result: dict, log=None) -> tuple[dict | None, list[dict], list[str]]:
             for ip, key in data["geo"].items():
                 geo.setdefault(ip, key)
             geo_names.update(data.get("country_names") or {})
+        if isinstance(data.get("ipinfo"), dict):          # the newest IPinfo copy any report used
+            if not owners["ipinfo"] or data["ipinfo"].get("date", "") > owners["ipinfo"].get("date", ""):
+                owners["ipinfo"] = data["ipinfo"]
+            owners["looked_up"].update(ip for ip in data.get("geo_ipinfo") or () if geo.get(ip) == data["geo"].get(ip))
+            for ip, a in (data.get("asn") or {}).items():
+                owners["asn"].setdefault(ip, a)
+            owners["as_names"].update(data.get("as_names") or {})
         island_of[r] = k
         islands.append({"r": r, "name": row["name"], "network": row["network"], "generated": row["generated"],
                         "href": explorer_href(row.get("href") or ""), "hosts": report_counts["hosts"],
@@ -342,7 +361,7 @@ def build(result: dict, log=None) -> tuple[dict | None, list[dict], list[str]]:
         "internet_out_total": sum(e.out_sessions > 0 for e in entries),
         "ioc_counts": dict(ioc_counts),
         "article_briefs": briefs,
-        **_geo(geo, geo_names, internet, focus),
+        **_geo(geo, geo_names, internet, focus, owners),
         "start": None,
         "timeline": None,
         "combined": {"reports": islands, "items": items, "networks": len(names), "notes": notes,

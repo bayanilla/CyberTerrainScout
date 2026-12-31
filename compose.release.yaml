@@ -30,6 +30,9 @@ services:
       CTS_PARSE_WORKERS: "${CTS_PARSE_WORKERS:-}"
       CTS_EXPLORER_LIST_CAP: "${CTS_EXPLORER_LIST_CAP:-}"
       CTS_NORMALIZED_COPIES: "${CTS_NORMALIZED_COPIES:-1}"
+      # Your own free IPinfo token turns on a daily IPinfo Lite update (country and network owner).
+      # Empty (the default): Scout never contacts IPinfo and uses the copy it ships with.
+      IPINFO_TOKEN: "${IPINFO_TOKEN:-}"
       # Folders the Browse button may show: the shared computer folder first, then /data.
       CTS_DATA_ROOT: "${CTS_BROWSE_AT:-${CTS_BROWSE:-${HOME:-/host}}}:/data"
       # The same folder as the computer names it, so pasted paths (C:\Users\you\...) also work.

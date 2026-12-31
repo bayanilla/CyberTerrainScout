@@ -67,3 +67,4 @@
 [data-theme="light"] #scanners-view td.warn,[data-theme="light"] #scanners-view .act.allowed{color:#c2570c}
 [data-theme="light"] #sc-conn tr.let td:first-child{box-shadow:inset 3px 0 0 #c2570c}
 @media(max-width:900px){#scanners-view .sc-body{grid-template-columns:1fr}#scanners-view .sc-top{flex-wrap:wrap}}
+#scanners-view .sc-credit{margin:6px 0 0;font-size:11px}#scanners-view .sc-credit a{color:inherit}

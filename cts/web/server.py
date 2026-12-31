@@ -91,6 +91,11 @@ def _serve_forever(srv, data_dir, llm_cfg):
     from .. import pcap
     zeek = pcap.find_zeek()
     print(f"Packet captures: {'converted with ' + pcap.zeek_version(zeek) if zeek else 'Zeek not found; ' + pcap.INSTALL_HINT}")
+    from .. import ipinfo
+    copy = ipinfo.current()
+    daily = ipinfo.start_daily_updates()
+    print(f"Country and network owner: {'IPinfo Lite, data from ' + (copy.date or 'an unknown date') if copy else 'from the logs only (no IPinfo Lite copy)'}"
+          f"; updates {'once a day (IPINFO_TOKEN set)' if daily else 'off'}; see /ipinfo")
     if llm_cfg is not None:
         print(f"Security Assistant: {llm_cfg.label() if llm_cfg.ready else 'built-in offline assistant (no AI)'}"
               "; choose an AI model at /settings")
