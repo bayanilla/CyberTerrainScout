@@ -24,6 +24,12 @@ The example uses synthetic data. Start with the screenshots or download the repo
 
 **Timeline:** read an incident in time order. An activity strip covers the whole run; drag on it to zoom into a stretch. Below it, each host or outside address has a row, with the ones involved in alerts or indicator lookups first, in the order they got involved. Its traffic shows as bars and its events as markers. Windows event log alerts from Hayabusa output get markers on their host's row too. The event table under the chart follows the time shown and the filters, sorts, exports to CSV and pins events to a case. The 3D time tunnel is still available as a toggle.
 
+**Country codes:** when Palo Alto logs carry the firewall's Source and Destination Country, each outside address shows its two-letter country code on the map and in host lists, and the full name appears in its details. Nothing is looked up online.
+
+[![Explorer Scanners view: a world heat map of scanner source addresses per country, the worst-first summary and the start of one address's connections](screenshots/explorer_scanners.jpg)](screenshots/explorer_scanners.jpg)
+
+**Scanners:** the aggressive scanners report lists every outside address that touched more than 50 hosts, whether its connections were allowed or blocked. A world heat map shades each country by how many of those addresses came from it, and clicking a country narrows the list. The summary puts the worst first, with country, hosts touched, ports tried, allowed and blocked counts, and first and last seen. Click an address to list its connections in time order (time, destination and port, action, bytes sent and received). You can sort them by time, host or action, or show only allowed or only blocked. Click one of your hosts to open it in the Explorer. You can change the limit on the page, and both tables export to CSV. The screenshot uses the telemetry sample with made-up scanners added.
+
 [![Executive summary with priorities and recommended actions](screenshots/executive_dark.png)](screenshots/executive_dark.png)
 
 **Executive summary:** see what to review first.

@@ -24,6 +24,12 @@ Los datos del ejemplo son sintéticos. Puedes ver las capturas o descargar el re
 
 **Cronología:** lee un incidente en orden. Una franja de actividad cubre todo el periodo; arrastra sobre ella para acercarte a un tramo. Debajo, cada equipo o dirección externa tiene su fila, con los que aparecen en alertas o búsquedas de indicadores primero, en el orden en que se involucraron. Su tráfico se ve como barras y sus eventos como marcadores. Las alertas de los registros de eventos de Windows leídas de la salida de Hayabusa también aparecen como marcadores en la fila de su equipo. La tabla de eventos bajo el gráfico sigue el tramo mostrado y los filtros, se ordena, se exporta a CSV y permite fijar eventos a un caso. El túnel 3D sigue disponible como alternativa.
 
+**Códigos de país:** cuando los registros de Palo Alto incluyen el país de origen y de destino que asignó el firewall, cada dirección externa muestra su código de país de dos letras en el mapa y en las listas de equipos, y el nombre completo aparece en sus detalles. No se consulta nada en internet.
+
+[![Vista Escáneres del Explorador: mapa de calor mundial de direcciones de origen por país, el resumen ordenado de peor a mejor y el inicio de las conexiones de una dirección](screenshots/explorer_scanners.jpg)](screenshots/explorer_scanners.jpg)
+
+**Escáneres:** el informe de escáneres agresivos lista cada dirección externa que tocó más de 50 equipos, tanto si sus conexiones se permitieron como si se bloquearon. Un mapa de calor mundial sombrea cada país según cuántas de esas direcciones vinieron de él, y al hacer clic en un país se filtra la lista. El resumen pone primero las peores, con país, equipos tocados, puertos probados, conexiones permitidas y bloqueadas, y primera y última vez vista. Haz clic en una dirección para ver sus conexiones en orden (hora, destino y puerto, acción, bytes enviados y recibidos). Puedes ordenarlas por hora, equipo o acción, o mostrar solo las permitidas o solo las bloqueadas. Haz clic en uno de tus equipos para abrirlo en el Explorador. El límite se puede cambiar en la página y ambas tablas se exportan a CSV. La captura usa la muestra de telemetría con escáneres inventados añadidos.
+
 [![Resumen ejecutivo con prioridades y acciones recomendadas](screenshots/executive_dark.png)](screenshots/executive_dark.png)
 
 **Resumen ejecutivo:** identifica qué conviene revisar primero.
