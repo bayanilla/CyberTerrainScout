@@ -157,8 +157,8 @@ SCHEMA = {
                            "notes": arr(STR)}, {"layout": LAYOUT})),
         "summary": SUMMARY, "coverage": COVERAGE, "hosts": arr(HOST), "findings": arr(FINDING),
         "telemetry_leads": arr(obj({"host": STR, "alerts": INT, "unblocked": INT, "blocked": INT,
-                                    "role": arr(STR), "signatures": arr(STR), "note": STR})),
-        "network_leads": arr(obj({"host": STR, "peer": STR, "sessions": INT, "note": STR})),
+                                    "role": arr(STR), "signatures": arr(STR), "note": STR}, {"scanned": BOOL})),
+        "network_leads": arr(obj({"host": STR, "peer": STR, "sessions": INT, "note": STR}, {"scanned": BOOL})),
     }, {
         "report": obj({"name": STR, "description": STR, "network": STR}),
         "ioc_matches": arr(IOC_MATCH),
