@@ -41,6 +41,24 @@ the common fields.
 
 Times are UTC. The time picker beside the search box limits any index that has times (`_time`).
 
+## Example searches
+
+| To find | Search |
+| --- | --- |
+| The biggest uploads from your hosts to outside addresses | `index=flows src_ip=10.* dst_ip!=10.* \| stats sum(bytes_out) as bytes_out count by src_ip dst_ip \| sort -bytes_out \| head 5` |
+| Traffic to one address, per hour | `index=flows dst_ip=167.88.172.97 \| stats count sum(bytes_out) as bytes_out by _time span=1h` |
+| SSH and WinRM between internal hosts | `index=flows src_ip=10.0.0.0/8 (dst_port=22 OR dst_port=5985) \| stats count by src_ip dst_ip dst_port` |
+| Hosts that reached many addresses | `index=flows \| stats dc(dst_ip) as targets by src_ip \| where targets > 50 \| sort -targets` |
+| Which hosts the alerts were about | `index=alerts \| stats count values(signature) as signatures by dst_ip \| sort -count` |
+| The most common web user agents | `index=zeek stream=http \| top limit=10 user_agent` |
+| DNS lookups, newest names first | `index=zeek stream=dns query=* \| table _time src_ip query \| sort -_time` |
+| Connections refused or never answered | `index=zeek_conn (conn_state=S0 OR conn_state=REJ) \| stats count dc(dst_ip) as hosts by src_ip \| sort -count` |
+| Firewall traffic by rule | `index=paloalto \| stats count by rule action \| sort -count` |
+| Palo Alto threat entries | `index=paloalto type=THREAT \| table _time src_ip dst_ip rule threat_content_name severity` |
+| High and critical scan findings | `index=findings severity>=3 \| table host_ip hostname port plugin_name cves` |
+
+`findings` uses Nessus severity numbers: 0 info, 1 low, 2 medium, 3 high, 4 critical.
+
 ## Filters
 
 The part before the first `|`:

@@ -30,6 +30,21 @@ Los datos del ejemplo son sintéticos. Puedes ver las capturas o descargar el re
 
 **Escáneres:** el informe de escáneres agresivos lista cada dirección externa que tocó más de 50 equipos, tanto si sus conexiones se permitieron como si se bloquearon. Un mapa de calor mundial sombrea cada país según cuántas de esas direcciones vinieron de él, y al hacer clic en un país se filtra la lista. El resumen pone primero las peores, con país, equipos tocados, puertos probados, conexiones permitidas y bloqueadas, y primera y última vez vista. Haz clic en una dirección para ver sus conexiones en orden (hora, destino y puerto, acción, bytes enviados y recibidos). Puedes ordenarlas por hora, equipo o acción, o mostrar solo las permitidas o solo las bloqueadas. Haz clic en uno de tus equipos para abrirlo en el Explorador. El límite se puede cambiar en la página y ambas tablas se exportan a CSV. La captura usa la muestra de telemetría con escáneres inventados añadidos.
 
+[![Página de búsqueda: una búsqueda de envíos en la muestra ARTEX, con los 1,42 GB enviados desde portal01 arriba](screenshots/search_page.jpg)](screenshots/search_page.jpg)
+
+**Búsqueda:** cada análisis tiene una página de búsqueda (Results · Explorer · Search), y el Explorador tiene un botón Search después de Scanners que empieza con el equipo que tienes abierto. Escribe búsquedas con una sintaxis de tuberías inspirada en el lenguaje de búsqueda de Splunk: filtros con comodines, `!=`, `AND OR NOT` y rangos de direcciones, y luego `stats`, `table`, `sort`, `head`, `top`, `rare`, `where`, `rename` y `dedup`. `index=` elige los datos: `flows` (todos los registros de tráfico), `alerts`, `findings`, `zeek` (registros DNS, HTTP, TLS y otros de Zeek con sus propios campos), `zeek_conn` (todos los campos de conexión de Zeek, como `conn_state`, `duration` y `uid`) y `paloalto` (todas las columnas de las exportaciones CSV de Palo Alto, como `rule` y `source_user`). La pestaña SQL muestra la consulta DuckDB que se ejecutó, y los resultados se exportan a CSV. La búsqueda lee los archivos guardados del análisis en tu equipo, así que necesita Scout en marcha; un `explorer.html` abierto desde una carpeta no puede buscar.
+
+```
+index=flows src_ip=10.* dst_ip!=10.* | stats sum(bytes_out) as bytes_out count by src_ip dst_ip | sort -bytes_out | head 5
+index=flows src_ip=10.0.0.0/8 (dst_port=22 OR dst_port=5985) | stats count by src_ip dst_ip dst_port
+index=alerts | stats count values(signature) as signatures by dst_ip | sort -count
+index=zeek stream=http | top limit=10 user_agent
+index=zeek_conn (conn_state=S0 OR conn_state=REJ) | stats count dc(dst_ip) as hosts by src_ip | sort -count
+index=paloalto type=THREAT | table _time src_ip dst_ip rule threat_content_name severity
+```
+
+La primera encuentra los mayores envíos desde tus equipos `10.x` hacia direcciones externas, la segunda SSH y WinRM entre equipos internos, y la quinta conexiones rechazadas o sin respuesta. Hay más en la [guía de búsqueda](docs/SEARCH.md) (inglés). Los campos completos de Palo Alto y de conexiones de Zeek se guardan al leer los registros, así que vuelve a analizar los análisis anteriores para buscarlos; `flows`, `alerts`, `findings` y `zeek` funcionan en análisis anteriores que guardaron sus copias normalizadas. La búsqueda ya está en `main` y llegará a la imagen Docker con la próxima versión.
+
 [![Resumen ejecutivo con prioridades y acciones recomendadas](screenshots/executive_dark.png)](screenshots/executive_dark.png)
 
 **Resumen ejecutivo:** identifica qué conviene revisar primero.
@@ -50,8 +65,12 @@ La herramienta admite formatos específicos de Zeek, firewalls, IDS, AWS, Micros
 
 Cada análisis genera un resumen ejecutivo, un informe técnico, el Explorador en HTML y resultados en CSV y JSON. Las copias normalizadas dependen de la configuración.
 
+**Lista de indicadores:** Scout no incluye una lista de indicadores, porque una herramienta sin conexión no puede mantenerla al día y las direcciones antiguas se reasignan. Usa la tuya: elígela en **Indicator list** en las opciones al analizar archivos (o `--ioc-csv ARCHIVO`). Scout revisa el análisis contra ella y muestra las coincidencias en los informes y en el Explorador. Una coincidencia significa que los datos tocaron algo de tu lista, no que un equipo esté comprometido.
+
+**Redes internas:** Scout considera tuyos los rangos privados habituales (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` y otros). Si tus propias máquinas tienen direcciones públicas, como las IP elásticas de AWS en los registros del firewall, añádelas en **Internal networks** en las opciones (o `--internal-net`, una vez por rango); si no, cuentan como direcciones externas y pueden aparecer como escáneres. Lo que escribas sustituye a los valores por defecto, así que incluye también tus rangos privados, por ejemplo `10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 203.0.113.10, 203.0.113.11`. Puedes pegar una lista separada por comas o espacios. Los registros de flujo de VPC de AWS suelen mostrar la dirección privada de la máquina, que ya cuenta como interna.
+
 - **Guías en español:** [Instalación y primera prueba](docs/es/INICIO.md) · [Interpretación de resultados](docs/es/RESULTADOS.md).
-- **Referencias técnicas en inglés:** [Arquitectura](ARCHITECTURE.md) · [Métodos](METHODS.md) · [Explorador](docs/EXPLORER.md) · [Comparación](docs/COMPARE.md) · [Solución de problemas](docs/TROUBLESHOOTING.md) · [País y red de las direcciones (IPinfo Lite)](docs/IPINFO.md).
+- **Referencias técnicas en inglés:** [Arquitectura](ARCHITECTURE.md) · [Métodos](METHODS.md) · [Explorador](docs/EXPLORER.md) · [Comparación](docs/COMPARE.md) · [Búsqueda](docs/SEARCH.md) · [Solución de problemas](docs/TROUBLESHOOTING.md) · [País y red de las direcciones (IPinfo Lite)](docs/IPINFO.md).
 - **Para desarrolladores (inglés):** [Desarrollo](DEVELOPMENT.md) · [API local](API.md) · [Motor](docs/ENGINE.md) · [Cambios](CHANGELOG.md).
 
 ## Licencia

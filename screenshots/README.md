@@ -93,3 +93,7 @@ A light-theme close-up of the executive report's key numbers, top risks, and act
 <a href="technical_dark.png"><img src="technical_dark.png" alt="Dark-themed technical analysis report" width="320"></a>
 
 The dark technical report covering data quality, prioritized findings, and per-host evidence.
+
+<a href="search_page.jpg"><img src="search_page.jpg" alt="Search page with an upload search on the ARTEX sample" width="600"></a>
+
+The Search page on the ARTEX sample: the biggest uploads from internal hosts to outside addresses, with the 1.42 GB upload from portal01 first.
