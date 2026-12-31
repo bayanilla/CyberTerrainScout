@@ -116,7 +116,11 @@ SOURCE_FILES = ("correlated_findings.csv", "aggressive_scanners.csv", "aggressiv
                 "normalized/flows.csv", "normalized/flows.parquet", "normalized/explorer_contacts.parquet", "normalized/addresses.parquet",
                 "normalized/findings.csv", "normalized/threats.csv",
                 "normalized/probed_addresses.csv",
-                "normalized/zeek_events.jsonl", "normalized/ot_events.jsonl")
+                "normalized/zeek_events.jsonl", "normalized/ot_events.jsonl",
+                "normalized/paloalto.parquet", "normalized/zeek_conn.parquet",
+                *(f"normalized/{t}.parquet" for t in ("linux_syslog", "linux_auth", "linux_audit_records",
+                                                      "linux_audit_events", "linux_hosts", "win_detections",
+                                                      "win_hosts", "win_addresses")))
 
 
 def is_report_folder(folder: str) -> bool:

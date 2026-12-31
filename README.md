@@ -57,6 +57,7 @@ Each run produces an executive summary, a technical report, Explorer HTML, and C
 | Install and run the first sample | [Getting started](docs/GETTING_STARTED.md) |
 | Decide what I can conclude from a finding | [Reading results](docs/READING_RESULTS.md), [methods reference](METHODS.md) |
 | Work with several sites or investigate a host | [Compare reports](docs/COMPARE.md), [Explorer](docs/EXPLORER.md) |
+| Search the logs of an analysis | [Search](docs/SEARCH.md) |
 | Check deployment, data handling or limits | [Architecture](ARCHITECTURE.md), [limits](docs/LIMITS.md), [troubleshooting](docs/TROUBLESHOOTING.md) |
 | Understand optional assistant features | [Security Assistant](docs/SECURITY_ASSISTANT.md) |
 | Check or update country and network data | [IPinfo Lite](docs/IPINFO.md) |

@@ -8,7 +8,7 @@ from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, field
 from multiprocessing import get_context
 
-from . import resources
+from . import rawcopy, resources
 from .errors import UserError
 from .parsers import FORMATS, detect, native
 from .schema import AddressSeen, CloudEvent, Finding, Flow, GeoTag, HostEvent, OTEvent, ParseStats, ThreatEvent, ZeekEvent
@@ -267,6 +267,8 @@ def parse_file(job):
             stats.note(f"file could not be parsed: {exc}"
                        + (f" (kept {kept} record(s) read before the error)" if kept else ""))
         writer.close()
+        if rawcopy.keep(path, name, fmt, workdir, fid):       # every column, for the Search page
+            stats.note("every column kept for search")
     except Exception as exc:
         if resources.explain(exc, None) is None:
             raise

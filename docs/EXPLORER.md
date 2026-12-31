@@ -74,6 +74,10 @@ The view switcher offers:
   `aggressive_scanner_connections.csv` (every connection, not only the page's share) at the run's limit,
   50 unless set with `--aggressive-min-hosts`.
 
+**Search** (after Scanners) opens the run's [Search page](SEARCH.md), starting with the host you have open
+(`index=flows (src_ip=… OR dst_ip=…)`). It needs Cyber Terrain Scout running; in an `explorer.html` opened
+from a folder the button is greyed out and says so.
+
 ## Pin to case
 
 Opened through Cyber Terrain Scout for an analysis that belongs to an open investigation, the Explorer can keep

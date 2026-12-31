@@ -2407,6 +2407,25 @@ const m = location.hash.match(/host=([^&]+)/);
 if (m && D.focus[decodeURIComponent(m[1])]) {
   if (state.motion) setTimeout(() => focus(decodeURIComponent(m[1])), 900); else { focus(decodeURIComponent(m[1])); snap(); }
 }
+// Search (after Scanners): the Search page for this run, through the Cyber Terrain Scout server, with the host open here
+// as its first filter. Opened from disk the page has no server to search with, so the button only says so.
+{
+  const where = (document.querySelector('meta[name="cts-search"]') || {}).content, b = $('btn-search'), note = $('search-note');
+  if (where) b.onclick = () => {
+    const h = state.mode === 'focus' ? state.focus : null;
+    const q = h && /^[0-9a-f.:]+$/i.test(h) ? `index=flows (src_ip=${h} OR dst_ip=${h})` : '';
+    location.href = where + (q ? '?q=' + encodeURIComponent(q) : '');
+  };
+  else {
+    b.setAttribute('aria-disabled', 'true');
+    b.title = 'Search needs Cyber Terrain Scout running';
+    b.onclick = () => {
+      note.textContent = 'Search needs Cyber Terrain Scout running, because it reads this analysis\u2019 saved logs. ' +
+        'Start Scout (cts serve) and open this analysis from its Results page.';
+      note.hidden = !note.hidden;
+    };
+  }
+}
 // lets the Attack paths view (attackpaths.js) hand a host back to this view
 // stats(): read-only counts for the browser smoke test (scripts/smoke): hosts in the data and, in 3D, host bodies drawn
 // and, on the all-networks map, where each report's island and each network's ring are
