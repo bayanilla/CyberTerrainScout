@@ -63,6 +63,8 @@ class Config:
     # Files chosen as indicator lists (--ioc-csv, the indicator list under Options): read as one even when they
     # are a plain list whose name doesn't say "ioc" (ioc_archive.is_archive).
     ioc_lists: list[str] = field(default_factory=list)
+    # Also check the indicator list that ships with Scout (ioc_archive.BUILT_IN), alongside any of the above.
+    built_in_indicators: bool = True
 
 
 class _Net:

@@ -1,4 +1,4 @@
-// Upload page: send the report details and the Options (internal networks, indicator list, skip copies)
+// Upload page: send the report details and the Options (internal networks, indicator lists, skip copies)
 // with whichever form is submitted, and relabel the folder
 // form's button "Open report" when the folder is a completed report's output folder, or "Analyze N
 // sites and compare" when it has a sites list (sites.csv).
@@ -21,6 +21,7 @@
     };
     hidden("internal_nets", $("nets").value);
     hidden("skip_copies", $("skip_copies").checked ? "1" : "");
+    hidden("skip_built_in", $("skip_built_in").checked ? "1" : "");
     let ioc = f.querySelector('input[type=file][name="ioc_archive"]');
     if (!ioc) { ioc = document.createElement("input"); ioc.type = "file"; ioc.name = "ioc_archive"; ioc.hidden = true; f.append(ioc); }
     try { ioc.files = $("ioc_archive").files; } catch (e) {}

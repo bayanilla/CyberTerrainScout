@@ -52,7 +52,7 @@ class ParserTests(Base):
         output = os.path.join(self.tmp, "archive-output")
         with patch("cts.article_preview.fetch_preview",
                    return_value={"title": "Source report", "overview": "A short source-backed overview."}):
-            res, paths = run(self.samples + [archive], output)
+            res, paths = run(self.samples + [archive], output, Config(built_in_indicators=False))
         self.assertEqual(res["ioc_archive"]["indicators"], 3)
         self.assertIn("CVE-2024-21887", [m["value"] for m in res["ioc_matches"]])
         self.assertIn("8.8.8.8", [m["value"] for m in res["ioc_matches"]])
@@ -66,7 +66,8 @@ class ParserTests(Base):
 
     def test_ioc_csv_without_source_links_matches_scan(self):
         indicators = self.write("plain-indicators.csv", "type,indicator\ncve,CVE-2024-21887\n")
-        res, _ = run(self.samples + [indicators], os.path.join(self.tmp, "plain-ioc-output"))
+        res, _ = run(self.samples + [indicators], os.path.join(self.tmp, "plain-ioc-output"),
+                     Config(built_in_indicators=False))
         match = next(item for item in res["ioc_matches"] if item["value"] == "CVE-2024-21887")
         self.assertEqual(match["articles"], [])
         self.assertEqual(res["ioc_archive"]["indicators"], 1)
@@ -695,7 +696,9 @@ class BundledSamplesTests(unittest.TestCase):
         self.assertTrue(all(not i["dropped"] for i in res["inputs"]), res["inputs"])
         self.assertEqual(len(data["timeline"]["alerts"]), res["summary"]["threat_alerts"])
         for m in res["ioc_matches"]:                  # overviews come from the folder's own cache
-            self.assertEqual(set(m["article_previews"]), set(m["articles"]), m["value"])
+            own = [u for u in m["articles"] if u in m["article_previews"]]
+            self.assertTrue(own, m["value"])          # (the built-in list's extra links have none cached)
+            self.assertTrue(set(m["article_previews"]) <= set(m["articles"]), m["value"])
         return res, data, report
 
     def test_artex_sample_tells_the_story(self):

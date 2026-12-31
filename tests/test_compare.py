@@ -153,7 +153,7 @@ class CompareTests(unittest.TestCase):
             self.assertTrue(all(seen["how"] == ["analysis"] for seen in row["seen"]), row)
         segment = next(r for r in result["reports"] if r["name"] == "Segment 6")
         self.assertEqual((segment["network"], segment["telemetry_only"], segment["ioc_matches"]),
-                         ("Segment 6", True, None))                    # no network name: its report name
+                         ("Segment 6", True, 0))     # no network name: its report name; the built-in list found nothing
 
     def test_rehunt_looks_for_each_reports_iocs_in_the_others(self):
         result = compare.compare(self.reports(NOV, DEC, SEG))

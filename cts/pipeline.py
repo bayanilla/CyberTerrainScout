@@ -11,7 +11,7 @@ from collections.abc import Callable
 from . import attack, bundle, evtx, netmap, pcap, resources, runname, scanners, triage
 from .correlate import Config, correlate
 from .errors import UserError
-from .ioc_archive import is_archive, match_archive, read_archives
+from .ioc_archive import BUILT_IN_NAME, BUILT_IN_UPDATED, is_archive, match_archive, only_built_in, read_archives
 from .normalize import load
 from .report import write_all
 from .sites import is_sites_file
@@ -182,8 +182,8 @@ def _run(ds, archive_paths, outdir, cfg, article_previews, article_preview_cache
                          "Add Zeek conn.log, Palo Alto traffic/threat logs, IDS alerts, a flow CSV, "
                          "AWS CloudTrail, F5 BIG-IP, Linux host logs or a Hayabusa timeline of Windows event logs."
                          + _evtx_problems(ds) + (_bundle_problems(found) if found else ""))
-    archive, archive_stats = read_archives(archive_paths)
-    ds.stats.extend(archive_stats)
+    archive, archive_stats = read_archives(archive_paths, built_in=cfg.built_in_indicators)
+    ds.stats.extend(s for s in archive_stats if s.file != BUILT_IN_NAME)   # inputs: only what the analyst gave
     res = correlate(ds, cfg)
     if ds.cloud_events:
         from . import cloudtrail
@@ -204,7 +204,7 @@ def _run(ds, archive_paths, outdir, cfg, article_previews, article_preview_cache
     res["report"] = report or runname.clean("", "")
     if networks:
         _apply_networks(res, ds, networks)
-    if archive_paths:
+    if archive_stats:
         swept: list[dict] = []
         res["ioc_matches"] = match_archive(ds, archive, {h["host"] for h in res["hosts"]},
                                            files=list(sweep_files) if cfg.ioc_text_sweep else None, sweep=swept,
@@ -212,9 +212,13 @@ def _run(ds, archive_paths, outdir, cfg, article_previews, article_preview_cache
         if article_previews:
             from .article_preview import add_previews, read_preview_cache
             cached = read_preview_cache(article_preview_cache) if article_preview_cache else None
-            add_previews(res["ioc_matches"], cached)
+            # only for indicators on a list the analyst added: the built-in list alone never takes a run online
+            add_previews([m for m in res["ioc_matches"] if not only_built_in(m)], cached)
         res["ioc_archive"] = {"files": [s.file for s in archive_stats],
                               "indicators": len(archive), "matches": len(res["ioc_matches"])}
+        if cfg.built_in_indicators:
+            res["ioc_archive"]["built_in"] = {"indicators": sum(BUILT_IN_NAME in i["lists"] for i in archive.values()),
+                                              "updated": BUILT_IN_UPDATED}
         if swept:
             res["ioc_archive"]["text_sweep"] = swept
     if found and found.archives:

@@ -30,6 +30,8 @@ services:
       CTS_PARSE_WORKERS: "${CTS_PARSE_WORKERS:-}"
       CTS_EXPLORER_LIST_CAP: "${CTS_EXPLORER_LIST_CAP:-}"
       CTS_NORMALIZED_COPIES: "${CTS_NORMALIZED_COPIES:-1}"
+      # 0 = don't check the indicator list that ships with Scout (each analysis can also skip it)
+      CTS_BUILT_IN_INDICATORS: "${CTS_BUILT_IN_INDICATORS:-1}"
       # Your own free IPinfo token turns on a daily IPinfo Lite update (country and network owner).
       # Empty (the default): Scout never contacts IPinfo and uses the copy it ships with.
       IPINFO_TOKEN: "${IPINFO_TOKEN:-}"

@@ -95,7 +95,17 @@ rounded. Export NDJSON when exact values matter.
 
 ### Indicator list
 
-Use `type,indicator` or `indicatorType,indicator` as the header; supported types are `ip`,
+Scout ships with its own curated indicator list (`cts/builtin_indicators.csv`) and checks every run
+against it: IP addresses, domains and file hashes from public threat reports, each with its source,
+source links and a disposition such as "Hunt only" or "Block review pending". It is checked alongside
+any list you add; a match names the list (or lists) it came from. The list is dated (shown under
+Options) and its entries were not re-validated after publication, so an old address may since have
+been handed to someone else: treat a match from it as a lead, like any other. Turn it off for one run
+with **Skip the built-in indicator list** under Options or `--no-built-in-indicators`, or everywhere
+with `CTS_BUILT_IN_INDICATORS=0`. Matches from the built-in list alone never fetch source previews,
+so a run with no list of your own makes no outbound request because of it.
+
+For your own list, use `type,indicator` or `indicatorType,indicator` as the header; supported types are `ip`,
 `domain`, `url`, `hash`, `cve` and `package`. Optional `source_url` or `articleUrls` columns add
 source links.
 
@@ -450,7 +460,7 @@ downloads are turned off. The only outbound connections are:
 
 | Feature | When | What is sent | Stopped by `CTS_OFFLINE=1` |
 | --- | --- | --- | --- |
-| article previews for indicator matches | On by default, when matched indicators carry source links | A request for each matched source article page (private addresses are refused) | **Yes** |
+| article previews for indicator matches | On by default, when indicators on a list you added match and carry source links (never for matches from the built-in list alone) | A request for each matched source article page (private addresses are refused) | **Yes** |
 | Cloudflare Radar | Only with `CLOUDFLARE_RADAR_API_TOKEN` set, and only when you click **Check Cloudflare Radar** | The one IP or domain you selected, to `api.cloudflare.com` | No |
 | Security Assistant | Only after you choose a non-offline provider | Correlated results, including IPs and hostnames unless redacted | No |
 | Article briefs | Only when you click **Generate article briefs with OpenAI** | Each article page is fetched and its text sent to OpenAI | No |

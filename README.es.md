@@ -30,6 +30,8 @@ Los datos del ejemplo son sintéticos. Puedes ver las capturas o descargar el re
 
 **Escáneres:** el informe de escáneres agresivos lista cada dirección externa que tocó más de 50 equipos, tanto si sus conexiones se permitieron como si se bloquearon. Un mapa de calor mundial sombrea cada país según cuántas de esas direcciones vinieron de él, y al hacer clic en un país se filtra la lista. El resumen pone primero las peores, con país, equipos tocados, puertos probados, conexiones permitidas y bloqueadas, y primera y última vez vista. Haz clic en una dirección para ver sus conexiones en orden (hora, destino y puerto, acción, bytes enviados y recibidos). Puedes ordenarlas por hora, equipo o acción, o mostrar solo las permitidas o solo las bloqueadas. Haz clic en uno de tus equipos para abrirlo en el Explorador. El límite se puede cambiar en la página y ambas tablas se exportan a CSV. La captura usa la muestra de telemetría con escáneres inventados añadidos.
 
+**Coincidencias con indicadores:** cada análisis se compara con la lista de indicadores propia de Scout (direcciones IP, dominios y hashes de archivos tomados de informes públicos de amenazas) y con cualquier lista de indicadores que añadas. Las coincidencias aparecen en los informes y en el Explorador con la lista de la que vienen y sus fuentes. Una coincidencia es una pista que revisar, no una prueba de compromiso. Puedes omitir la lista incluida en Opciones; consulta [Indicator list](METHODS.md#indicator-list).
+
 [![Resumen ejecutivo con prioridades y acciones recomendadas](screenshots/executive_dark.png)](screenshots/executive_dark.png)
 
 **Resumen ejecutivo:** identifica qué conviene revisar primero.

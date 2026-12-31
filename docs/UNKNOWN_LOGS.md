@@ -75,7 +75,7 @@ sent anywhere: the general reader makes no network calls and uses no AI.
 
 ## Indicator addresses in any file
 
-When an indicator list is part of the run, its IP addresses are also looked for in every input file,
+When an indicator list is part of the run (the built-in one is, unless it is turned off), its IP addresses are also looked for in every input file,
 whatever its format and whether a reader understood it or not: logs no reader understood, lines a
 reader dropped, notes, exports of any kind. A file is recognised by its first bytes, not its name:
 

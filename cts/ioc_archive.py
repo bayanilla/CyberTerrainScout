@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+import functools
 import html
 import ipaddress
 import json
@@ -19,6 +20,13 @@ TYPES = {"ip", "domain", "url", "hash", "cve", "package"}
 KIND_COLUMNS = ("indicatorType", "type", "ioc_type")
 VALUE_COLUMNS = ("indicator", "value", "ioc")
 ARTICLE_COLUMNS = ("articleUrls", "sourceUrls", "source_url", "sourceUrl")
+
+# The indicator list that ships with Scout and is checked on every run unless it is turned off
+# (Config.built_in_indicators). Curated from public reports; matches from it alone never fetch the
+# reports' pages (pipeline.py), so a run nobody asked to go online stays offline.
+BUILT_IN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "builtin_indicators.csv")
+BUILT_IN_NAME = "built-in indicator list"
+BUILT_IN_UPDATED = "2026-12-28"         # change with the list
 
 
 def _column(fieldnames, choices):
@@ -163,10 +171,26 @@ def _urls(value: str) -> list[str]:
     return urls
 
 
-def _item(archive: dict, kind: str, value: str) -> dict:
-    return archive.setdefault((kind, value), {"id": f"{kind}:{value}", "type": kind, "value": value,
+def _item(archive: dict, kind: str, value: str, listed_in: str) -> dict:
+    """The entry for one indicator; ``listed_in`` is the name of the list it was read from (an
+    indicator on several lists has one entry that names them all)."""
+    item = archive.setdefault((kind, value), {"id": f"{kind}:{value}", "type": kind, "value": value,
                                               "articles": [], "sources": [], "first_seen": "",
-                                              "last_seen": "", "disposition": ""})
+                                              "last_seen": "", "disposition": "", "lists": []})
+    if listed_in not in item["lists"]:
+        item["lists"].append(listed_in)
+    return item
+
+
+@functools.lru_cache(maxsize=1)
+def built_in_size() -> int:
+    """How many indicators the built-in list holds (for the Options on the Analyze page)."""
+    return len(read_archives([], built_in=True)[0])
+
+
+def only_built_in(item: dict) -> bool:
+    """True for an indicator that is on the built-in list and on no list the analyst added."""
+    return item.get("lists") == [BUILT_IN_NAME]
 
 
 def _read_list(path: str, archive: dict, stat: ParseStats) -> None:
@@ -184,16 +208,18 @@ def _read_list(path: str, archive: dict, stat: ParseStats) -> None:
                       else "not an indicator")
             continue
         stat.kept += 1
-        _item(archive, kind, compared)
+        _item(archive, kind, compared, stat.file)
 
 
-def read_archives(paths: list[str]) -> tuple[dict, list[ParseStats]]:
+def read_archives(paths: list[str], built_in: bool = False) -> tuple[dict, list[ParseStats]]:
     """The indicators in indicator lists: CSVs with type and indicator columns (and optional source
-    links, first/last seen and disposition), or plain lists with one indicator per line."""
+    links, first/last seen and disposition), or plain lists with one indicator per line. ``built_in``
+    adds the list that ships with Scout, after the analyst's own."""
     archive: dict[tuple[str, str], dict] = {}
     stats = []
-    for path in paths:
-        stat = ParseStats(file=path.rsplit("/", 1)[-1], fmt="ioc_csv")
+    named = [(path, path.rsplit("/", 1)[-1]) for path in paths] + ([(BUILT_IN, BUILT_IN_NAME)] if built_in else [])
+    for path, name in named:
+        stat = ParseStats(file=name, fmt="ioc_csv")
         if not _typed(path):
             stat.fmt = "ioc_list"
             _read_list(path, archive, stat)
@@ -216,7 +242,7 @@ def read_archives(paths: list[str]) -> tuple[dict, list[ParseStats]]:
                     stat.drop("missing or invalid indicator")
                     continue
                 stat.kept += 1
-                item = _item(archive, kind, value)
+                item = _item(archive, kind, value, name)
                 for link in links:
                     if link not in item["articles"]:
                         item["articles"].append(link)
@@ -652,16 +678,16 @@ def _match_flows(ds, m: Matcher) -> None:
 
 def markdown_section(matches: list[dict]) -> str:
     lines = ["## Indicator matches", "",
-             "Exact matches to the imported indicator list are leads for review, not proof of malicious activity.", ""]
+             "Exact matches to the indicator lists are leads for review, not proof of malicious activity.", ""]
     if not matches:
-        return "\n".join(lines + ["No imported indicators matched the supplied telemetry or scan findings.", ""])
-    lines += ["| Indicator | Type | Related hosts | Observed in | Source links |",
-              "|---|---|---|---|---|"]
+        return "\n".join(lines + ["No listed indicators matched the supplied telemetry or scan findings.", ""])
+    lines += ["| Indicator | Type | Related hosts | Observed in | List | Source links |",
+              "|---|---|---|---|---|---|"]
     for row in matches:
         observed = ", ".join(f"{count} {label}" for label, count in row["observed"].items())
         articles = "; ".join(row["articles"][:3]) or "—"
         cells = [row["value"], row["type"], ", ".join(row["hosts"]) or "network",
-                 observed, articles]
+                 observed, ", ".join(row.get("lists", [])) or "—", articles]
         lines.append("| " + " | ".join(str(c).replace("|", "\\|").replace("\n", " ") for c in cells) + " |")
     return "\n".join(lines + [""])
 
@@ -783,6 +809,11 @@ SCRIPT = r"""<script>
       + (item.hosts.length ? ' · Related hosts: ' + item.hosts.join(', ') : '');
     body.append(context);
     addRadar(item);
+    if (item.lists && item.lists.length) {
+      const lists = document.createElement('p');
+      lists.textContent = 'Indicator list: ' + item.lists.join(', ')
+        + (item.disposition ? ' · Disposition: ' + item.disposition : ''); body.append(lists);
+    }
     if (item.sources && item.sources.length) {
       const sources = document.createElement('p');
       sources.textContent = 'Sources: ' + item.sources.join(', '); body.append(sources);

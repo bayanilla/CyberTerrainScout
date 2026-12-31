@@ -60,7 +60,7 @@ Folder path, Browse, upload, or command line
 | `cts/correlate.py` | Exposure, blast radius, behavior-lead grading, scoring weights and coverage |
 | `cts/netmap.py` | Optional network map parsing and on-prem/cloud labeling |
 | `cts/scanners.py` | Scanner detection from traffic, the optional `known_scanners.csv`, the one-way sensor check |
-| `cts/ioc_archive.py`, `article_preview.py`, `article_brief.py` | Indicator list matching, source previews, optional OpenAI article briefs |
+| `cts/ioc_archive.py`, `article_preview.py`, `article_brief.py` | Indicator list matching (the analyst's lists and the built-in `cts/builtin_indicators.csv`), source previews, optional OpenAI article briefs |
 | `cts/results_schema.py` | The declared shape of `results.json` (published as `docs/results.schema.json`); fresh and reopened reports are checked against it |
 | `cts/report.py`, `diagram.py`, `visual.py`, `explore.py` | Report shape and wording, themes, the hostile activity diagram, Explorer data |
 | `cts/static/` | Explorer, 3D, Attack paths, Timeline and Investigate views (three.js bundled) |

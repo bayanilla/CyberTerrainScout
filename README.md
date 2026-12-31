@@ -30,6 +30,8 @@ The example uses synthetic data. Start with the screenshots or download the repo
 
 **Scanners:** the aggressive scanners report lists every outside address that touched more than 50 hosts, whether its connections were allowed or blocked. A world heat map shades each country by how many of those addresses came from it, and clicking a country narrows the list. The summary puts the worst first, with country, hosts touched, ports tried, allowed and blocked counts, and first and last seen. Click an address to list its connections in time order (time, destination and port, action, bytes sent and received). You can sort them by time, host or action, or show only allowed or only blocked. Click one of your hosts to open it in the Explorer. You can change the limit on the page, and both tables export to CSV. The screenshot uses the telemetry sample with made-up scanners added.
 
+**Indicator matches:** every run is checked against Scout's own curated indicator list (IP addresses, domains and file hashes from public threat reports) and any indicator list you add. Matches show in the reports and the Explorer with the list they came from and their sources. A match is a lead to check, not proof of compromise. You can skip the built-in list under Options; see [Indicator list](METHODS.md#indicator-list).
+
 [![Executive summary with priorities and recommended actions](screenshots/executive_dark.png)](screenshots/executive_dark.png)
 
 **Executive summary:** see what to review first.

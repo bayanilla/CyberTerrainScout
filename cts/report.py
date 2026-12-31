@@ -254,8 +254,8 @@ def executive_summary(res: dict) -> str:
         bottom.append(f"{_plural(len(gaps), 'active server')} seen on the network "
                       f"{'was' if len(gaps) == 1 else 'were'} not in the scan, so their risk is unknown.")
     if res.get("ioc_matches"):
-        bottom.append(f"{_plural(len(res['ioc_matches']), 'observed indicator')} matched the imported "
-                      "indicator list. Review the source information and surrounding telemetry; "
+        bottom.append(f"{_plural(len(res['ioc_matches']), 'observed indicator')} matched an indicator "
+                      "list. Review the source information and surrounding telemetry; "
                       "a match alone does not confirm malicious activity.")
     L += ["\n\n".join(bottom), "", "## Key numbers", "",
           "| Measure | Value |", "|---|---|",

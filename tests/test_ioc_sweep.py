@@ -119,7 +119,8 @@ class IocLists(unittest.TestCase):
         self.assertFalse(is_archive(chosen))
         self.assertFalse(is_archive(self.write("ioc_notes.txt", "Call the ISP about the outage\nthen 10.0.0.5\n")))
         flows = self.write("flows.csv", "src_ip,dst_ip,dst_port,proto\n10.0.0.5,203.0.113.66,443,tcp\n")
-        res, _ = run([flows, hosts, chosen], os.path.join(self.tmp, "out"), Config(ioc_lists=[chosen]))
+        res, _ = run([flows, hosts, chosen], os.path.join(self.tmp, "out"), Config(ioc_lists=[chosen],
+                                                                                 built_in_indicators=False))
         (row,) = res["ioc_matches"]
         self.assertEqual((row["value"], row["observed"]["network session"]), ("203.0.113.66", 1))
         self.assertEqual(res["ioc_archive"]["files"], ["blocklist.txt"])

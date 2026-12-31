@@ -4,6 +4,10 @@ Notable changes for analysts and operators. Each release's image is published as
 `ghcr.io/bayanilla/cyberterrainscout:<version>`. Reports keep the version they were made with; analyze
 again to get a release's changes.
 
+## Unreleased
+
+- Scout now ships with its own curated indicator list (138 IP addresses, domains and file hashes from public threat reports, dated 2026-12-28) and checks every run against it, alongside any indicator list you add. Before, the list sat in the source code's `data` folder, unused unless chosen, and was not in the Docker image. Each match now names the list it came from in the reports and the Explorer's indicator details. The Indicator list area under Options says so, and **Skip the built-in indicator list** leaves it out of one analysis; `--no-built-in-indicators` does the same on the command line and `CTS_BUILT_IN_INDICATORS=0` everywhere. Matches from the built-in list alone never fetch the reports' web pages, so a run with no list of your own stays offline. Because a list is now always part of a run, its addresses are also looked for in the text of every input file (`--no-ioc-text-sweep` turns that off), and the reports always have an Indicator matches section.
+
 ## 0.2.0 (2026-12-31)
 
 - Explorer Scanners view: click a source address or a country code in any connection row to narrow the Connections report to it, the same as clicking an address in the summary or a country on the map. Summary addresses now look like links, so the click is easy to find.

@@ -110,6 +110,26 @@ class UploadOptionsTests(unittest.TestCase):
             res = json.load(fh)
         self.assertEqual([m["value"] for m in res["ioc_matches"]], ["203.0.113.66"])
 
+    def test_options_tell_of_the_built_in_list_and_can_skip_it(self):
+        for path in ("/analyze", "/cases/new"):
+            _, page, _ = self.get(path)
+            self.assertIn("checks every analysis against its own curated indicator list", page)
+            self.assertIn("You can also add your own list here; both are checked.", page)
+            self.assertIn('id="skip_built_in" name="skip_built_in" value="1">', page)
+        src = os.path.join(self.tmp, "telemetry")
+        os.makedirs(src)
+        with open(os.path.join(src, "flows.csv"), "w") as fh:
+            fh.write("src_ip,dst_ip,dst_port,proto\n10.0.0.5,203.0.113.66,443,tcp\n")
+        lists = {}
+        for skip in ("", "1"):
+            code, _, headers = self.post("/analyze-folder", {"path": src, "report_name": f"skip {skip}",
+                                                             "skip_built_in": skip})
+            self.assertEqual(code, 303, headers)
+            run_id = headers["Location"].split("/")[2]
+            with open(os.path.join(self.data, run_id, "out", "results.json"), encoding="utf-8") as fh:
+                lists[skip] = json.load(fh).get("ioc_archive", {}).get("files", [])
+        self.assertEqual(lists, {"": ["built-in indicator list"], "1": []})
+
     def test_folder_form_still_takes_url_encoded_posts(self):
         import urllib.parse
         form = {"csrf": self.csrf, "path": os.path.join(self.tmp, "missing")}

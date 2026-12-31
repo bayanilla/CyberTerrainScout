@@ -101,7 +101,7 @@ COVERAGE = obj({
 
 IOC_MATCH = obj({"id": STR, "type": STR, "value": STR, "articles": arr(STR), "sources": arr(STR),
                  "first_seen": STR, "last_seen": STR, "disposition": STR, "hosts": arr(STR),
-                 "observed": counts()})
+                 "observed": counts()}, {"lists": arr(STR)})
 
 CLOUD_FLAG = obj({"rule": STR, "title": STR, "severity": STR, "technique": STR, "ts": opt(STR), "ip": STR,
                   "caller": STR, "identity": STR, "key": STR, "event": STR, "source": STR, "region": STR,
@@ -163,7 +163,8 @@ SCHEMA = {
         "report": obj({"name": STR, "description": STR, "network": STR}),
         "ioc_matches": arr(IOC_MATCH),
         "ioc_archive": obj({"files": arr(STR), "indicators": INT, "matches": INT},
-                           {"text_sweep": arr(obj({"file": STR}, {"lines": INT, "bytes": INT, "hits": INT,
+                           {"built_in": obj({"indicators": INT, "updated": STR}),
+                            "text_sweep": arr(obj({"file": STR}, {"lines": INT, "bytes": INT, "hits": INT,
                                                                    "unit": STR, "skipped": STR, "note": STR}))}),
         # ZIP/TAR bundles unpacked for the run (bundle.py): every entry read or skipped, by archive path
         "bundles": obj({"limits": obj({"depth": INT, "members": INT, "bytes": INT}),

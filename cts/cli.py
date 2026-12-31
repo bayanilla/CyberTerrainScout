@@ -20,12 +20,18 @@ def _cfg(a) -> Config:
                   aggressive_min_hosts=getattr(a, "aggressive_min_hosts", 50),
                   normalized_copies=getattr(a, "normalized_copies", True),
                   ioc_text_sweep=getattr(a, "ioc_text_sweep", True),
+                  built_in_indicators=getattr(a, "built_in_indicators", True),
                   ioc_lists=list(getattr(a, "ioc_archive", None) or []))
+
+
+def _env_on(name: str) -> bool:
+    """A yes/no setting from the environment (Docker .env) that is on unless set to 0, false, no or off."""
+    return os.environ.get(name, "").strip().lower() not in ("0", "false", "no", "off")
 
 
 def _copies_default() -> bool:
     """CTS_NORMALIZED_COPIES=0 turns the full normalized copies off by default (Docker .env)."""
-    return os.environ.get("CTS_NORMALIZED_COPIES", "").strip().lower() not in ("0", "false", "no", "off")
+    return _env_on("CTS_NORMALIZED_COPIES")
 
 
 def _llm_cfg(a, required=True):
@@ -298,6 +304,10 @@ def main(argv=None) -> int:
                        help="with an indicator list, compare only the addresses the readers took out of the "
                             "files, not every address written anywhere in them, in any format (faster on "
                             "very large inputs)")
+        p.add_argument("--no-built-in-indicators", dest="built_in_indicators", action="store_false",
+                       default=_env_on("CTS_BUILT_IN_INDICATORS"),
+                       help="don't check the indicator list that ships with Scout (checked on every run "
+                            "otherwise, alongside any list you add). Default from $CTS_BUILT_IN_INDICATORS")
         p.add_argument("--no-normalized-copies", dest="normalized_copies", action="store_false",
                        default=_copies_default(),
                        help="don't write normalized/flows.csv, zeek_events.jsonl and ot_events.jsonl "

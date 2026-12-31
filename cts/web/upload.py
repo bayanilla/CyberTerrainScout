@@ -12,7 +12,7 @@ import shutil
 import sys
 import traceback
 
-from .. import cases, multipart, observables, resources, runname, saved, sites, team
+from .. import cases, ioc_archive, multipart, observables, resources, runname, saved, sites, team
 from ..branding import icon_data_uri, product_name
 from ..errors import UserError
 from ..parsers import FORMATS
@@ -128,8 +128,12 @@ OPTIONS = """<section id="shared-options" aria-labelledby="so-title"><h2 id="so-
 <input id="nets" type="text" name="internal_nets" placeholder="10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16">
 <div class="hint">Anything outside these ranges is treated as the internet. Leave blank for private ranges.</div>
 <label for="ioc_archive">Indicator list</label>
+<div class="hint">{product_name} checks every analysis against its own curated indicator list: {built_in_count} IP addresses,
+domains and file hashes from public threat reports, updated {built_in_updated}. You can also add your own list here; both are checked.</div>
 <input id="ioc_archive" type="file" name="ioc_archive" accept=".csv,.txt,text/csv,text/plain">
-<div class="hint">Your list of known-bad indicators (often called an IOC list). A match means the data touched something on the list, not that a host was compromised. A CSV with type and indicator columns (source links optional), or a plain list with one IP address, domain, URL, hash or CVE per line. Every file is checked for its IP addresses, whatever its format. An indicator list inside the folder is found too; a plain list needs "ioc" in its file name.</div>
+<div class="hint">Your own list of known-bad indicators (often called an IOC list). A match means the data touched something on the list, not that a host was compromised. A CSV with type and indicator columns (source links optional), or a plain list with one IP address, domain, URL, hash or CVE per line. Every file is checked for its IP addresses, whatever its format. An indicator list inside the folder is found too; a plain list needs "ioc" in its file name.</div>
+<label class="check"><input type="checkbox" id="skip_built_in" name="skip_built_in" value="1"{skip_built_in}> Skip the built-in indicator list</label>
+<div class="hint">Only your own list, if you add one, is then checked. Matches from the built-in list never make {product_name} fetch the reports' web pages.</div>
 <label class="check"><input type="checkbox" id="skip_copies" name="skip_copies" value="1"{skip_copies}> Skip full copies of flows and Zeek events</label>
 <div class="hint">For large inputs: leaves out <code>normalized/flows.csv</code> and the Zeek event files, which are about as large as the input. Reports and the Explorer are the same.</div>
 </section>"""
@@ -176,7 +180,11 @@ def page(req, error: str = "", upload_open: bool = False, case: dict | None = No
                                           report_description=html.escape(case.get("description", "")))
         case_field = f'<input type="hidden" name="case" value="{case["id"]}">'
         folder_button, upload_button = "Analyze with this folder", "Analyze with these uploads"
-    options = OPTIONS.format(skip_copies=" checked" if not req.app.base_cfg.normalized_copies else "")
+    base = req.app.base_cfg
+    options = OPTIONS.format(skip_copies=" checked" if not base.normalized_copies else "",
+                             skip_built_in=" checked" if not base.built_in_indicators else "",
+                             product_name=html.escape(product_name()), built_in_count=ioc_archive.built_in_size(),
+                             built_in_updated=ioc_archive.BUILT_IN_UPDATED)
     req.send(status, FORM.format(
         css=CSS, forms_css=asset("forms.css"), html_open=HTML_OPEN, theme_init=THEME_INIT, theme_ui=theme_control(),
         nav=nav("new" if case is not None and not case.get("id") else "analyze" if case is None else ""),
@@ -264,27 +272,29 @@ def _remember(app, fields: dict) -> dict:
     return report
 
 
-def _config(req, nets: str, skip_copies: bool = False):
-    """The server's analysis settings, with the internal networks typed on the form (if any) and
-    the form's choice to skip the full normalized copies."""
+def _config(req, form: dict):
+    """The server's analysis settings, changed by the form's Options: the internal networks typed
+    (if any), and the choices to skip the full normalized copies and the built-in indicator list."""
     base = req.app.base_cfg
     cfg = dataclasses.replace(base, internal_nets=list(base.internal_nets))
-    if skip_copies:
+    if form.get("skip_copies") == "1":
         cfg.normalized_copies = False
-    nets = nets.strip()
+    if form.get("skip_built_in") == "1":
+        cfg.built_in_indicators = False
+    nets = form.get("internal_nets", "").strip()
     if nets:
         cfg.internal_nets = [n.strip() for n in re.split(r"[,\s]+", nets) if n.strip()]
     return cfg
 
 
-def _analyze(req, run_id: str, files: list[str], nets: str, report: dict, skip_copies: bool = False,
+def _analyze(req, run_id: str, files: list[str], form: dict, report: dict,
              case_id: str | None = None, iocs: list[str] | None = None):
     """Analyze ``files`` into run ``run_id`` and open its page (or its case's page); on a problem
     the person can fix, show it on the upload page and drop the run folder. A case keeps the
     failure on its timeline and opens, so nothing typed into it is lost."""
     root = req.app.run_root(run_id)
     data_dir = req.app.data_dir
-    cfg = _config(req, nets, skip_copies)
+    cfg = _config(req, form)
     cfg.ioc_lists = list(iocs or [])            # the indicator list chosen under Options, whatever its name
     watched = observables.snapshot(data_dir, root) if case_id else None
     if watched:                                 # a case analysis also looks for the watchlist's indicators
@@ -404,8 +414,7 @@ def analyze_upload(req):
                           + (" and the evidence already in the case" if earlier else ""))
     if earlier:
         files += [f for f in input_files(earlier, app.data_dir) if f not in files]
-    return _analyze(req, run_id, files, fields.get("internal_nets", ""), report,
-                    fields.get("skip_copies") == "1", case_id, chosen)
+    return _analyze(req, run_id, files, fields, report, case_id, chosen)
 
 
 def _safe_name(i, fname):
@@ -504,8 +513,7 @@ def _analyze_folder(req, form: dict, iocs: list[str], tmp_root: str | None):
         fh.write(f"Read in place from {folder}\n" + "\n".join(files) + "\n")
     case_id = _case_start(req, case, form, {"kind": "folder", "path": folder},
                           f"Analysis started on {folder}" + (" and the evidence already in the case" if earlier else ""))
-    return _analyze(req, run_id, files, form.get("internal_nets", ""), report,
-                    form.get("skip_copies") == "1", case_id, chosen)
+    return _analyze(req, run_id, files, form, report, case_id, chosen)
 
 
 def _analyze_sites(req, folder: str, form: dict, case: dict | None = None):
@@ -516,8 +524,7 @@ def _analyze_sites(req, folder: str, form: dict, case: dict | None = None):
     case_id = _case_start(req, case, form, {"kind": "sites", "path": folder},
                           f"Analysis started on the sites listed in {folder}")
     try:
-        runs, cid = sites.analyze(app.data_dir, folder, _config(req, form.get("internal_nets", ""),
-                                                                form.get("skip_copies") == "1"),
+        runs, cid = sites.analyze(app.data_dir, folder, _config(req, form),
                                   log=lambda m: print(m, file=sys.stderr),
                                   before=(lambda run_id, files: cases.record_evidence(app.data_dir, case_id, run_id, files))
                                   if case_id else None)

@@ -181,7 +181,7 @@ def build_markdown(data_dir: str, case: dict) -> str:
     iocs = indicators(data_dir, case)
     out += ["## 4. Indicators", ""]
     if iocs:
-        out += ["Matches to the imported indicator lists are leads for review, not proof of malicious activity.", ""]
+        out += ["Matches to the indicator lists are leads for review, not proof of malicious activity.", ""]
         out += _table(["Indicator", "Type", "Related hosts", "First seen in"],
                       [[i["value"], i["type"], ", ".join(i["hosts"][:8]) + (" …" if len(i["hosts"]) > 8 else ""),
                         i["runs"][0]] for i in iocs])
