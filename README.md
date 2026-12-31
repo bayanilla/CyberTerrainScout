@@ -30,6 +30,21 @@ The example uses synthetic data. Start with the screenshots or download the repo
 
 **Scanners:** the aggressive scanners report lists every outside address that touched more than 50 hosts, whether its connections were allowed or blocked. A world heat map shades each country by how many of those addresses came from it, and clicking a country narrows the list. The summary puts the worst first, with country, hosts touched, ports tried, allowed and blocked counts, and first and last seen. Click an address to list its connections in time order (time, destination and port, action, bytes sent and received). You can sort them by time, host or action, or show only allowed or only blocked. Click one of your hosts to open it in the Explorer. You can change the limit on the page, and both tables export to CSV. The screenshot uses the telemetry sample with made-up scanners added.
 
+[![Search page: an upload search on the ARTEX sample, with the 1.42 GB upload from portal01 at the top](screenshots/search_page.jpg)](screenshots/search_page.jpg)
+
+**Search:** every analysis has a Search page (Results · Explorer · Search), and the Explorer has a Search button after Scanners that starts with the host you have open. Type searches in a pipe syntax modelled on Splunk's search language: filters with wildcards, `!=`, `AND OR NOT` and address ranges, then `stats`, `table`, `sort`, `head`, `top`, `rare`, `where`, `rename` and `dedup`. `index=` picks the data: `flows` (every traffic log), `alerts`, `findings`, `zeek` (DNS, HTTP, TLS and other Zeek records with their own fields), `zeek_conn` (every Zeek connection field, such as `conn_state`, `duration` and `uid`) and `paloalto` (every column of Palo Alto CSV exports, such as `rule` and `source_user`). The SQL tab shows the DuckDB query that ran, and results export to CSV. Search reads the run's saved files on your machine, so it needs Scout running; an `explorer.html` opened from a folder can't search.
+
+```
+index=flows src_ip=10.* dst_ip!=10.* | stats sum(bytes_out) as bytes_out count by src_ip dst_ip | sort -bytes_out | head 5
+index=flows src_ip=10.0.0.0/8 (dst_port=22 OR dst_port=5985) | stats count by src_ip dst_ip dst_port
+index=alerts | stats count values(signature) as signatures by dst_ip | sort -count
+index=zeek stream=http | top limit=10 user_agent
+index=zeek_conn (conn_state=S0 OR conn_state=REJ) | stats count dc(dst_ip) as hosts by src_ip | sort -count
+index=paloalto type=THREAT | table _time src_ip dst_ip rule threat_content_name severity
+```
+
+The first finds the biggest uploads from your `10.x` hosts to outside addresses, the second SSH and WinRM between internal hosts, and the fifth connections that were refused or never answered. More in the [Search guide](docs/SEARCH.md). The full Palo Alto and Zeek connection fields are saved when logs are read, so analyze older runs again to search them; `flows`, `alerts`, `findings` and `zeek` work on earlier runs that kept their normalized copies. Search is on `main` now and comes to the Docker image with the next release.
+
 [![Executive summary with priorities and recommended actions](screenshots/executive_dark.png)](screenshots/executive_dark.png)
 
 **Executive summary:** see what to review first.
@@ -49,6 +64,10 @@ Packaged versions are on [GitHub Releases](https://github.com/bayanilla/CyberTer
 Supported inputs include Zeek, firewall and IDS logs, AWS flow and audit logs, Microsoft Defender for Endpoint exports, Linux host logs, Windows event log alerts read from [Hayabusa output](docs/WINDOWS_LOGS.md), packet captures processed offline with Zeek, Nessus scans, and supported ZIP/TAR bundles. See [supported input formats](METHODS.md#inputs-and-normalization) for exact exports and limitations. With telemetry alone, vulnerability status remains unknown. Guessed log layouts can contribute to results before review; [confirm the mapping](docs/UNKNOWN_LOGS.md) before relying on those results.
 
 Each run produces an executive summary, a technical report, Explorer HTML, and CSV/JSON results. Optional normalized copies and other artifacts depend on run settings.
+
+**Indicator list:** Scout does not ship an indicator list, because an offline tool can't keep one current and old addresses get reassigned. Bring your own: choose it under **Indicator list** in the options when you analyze files (or `--ioc-csv FILE`). Scout then checks the run against it and shows matches in the reports and the Explorer. A match means the data touched something on your list, not that a host was compromised.
+
+**Internal networks:** Scout treats the usual private ranges (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` and others) as yours. If your own machines have public addresses, such as AWS elastic IPs in firewall logs, add them under **Internal networks** in the options (or `--internal-net`, once per range), or they count as outside addresses and can show up as scanners. What you type replaces the defaults, so include your private ranges too, for example `10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 203.0.113.10, 203.0.113.11`. You can paste a list separated by commas or spaces. AWS VPC flow logs usually show a machine's private address, which already counts as internal.
 
 ## Documentation
 
