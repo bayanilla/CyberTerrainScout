@@ -15,6 +15,7 @@ import re
 import shutil
 import tempfile
 import weakref
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from itertools import islice
 
@@ -50,6 +51,11 @@ SIGHTINGS_DIR = "sightings_parquet"
 SIGHTING_COLUMNS = {"ts_us": "BIGINT", "ip": "VARCHAR", "field": "VARCHAR", "src_ip": "VARCHAR",
                     "dst_ip": "VARCHAR", "dst_port": "INTEGER", "proto": "VARCHAR", "action": "VARCHAR",
                     "established": "BOOLEAN", "source": "VARCHAR", "log_type": "VARCHAR", "line": "VARCHAR"}
+# The country a firewall logged beside each address (schema.GeoTag: Palo Alto Source / Destination
+# Country), one row per address and value per input file, written by PartWriter and the native Palo
+# Alto reader, read by Store.countries for the Explorer.
+GEO_DIR = "geo_parquet"
+
 # How each session ended, as the address index counts it: answered (allowed, and the other side
 # replied), refused (the host itself reset it, Zeek REJ), denied (a firewall or IPS stopped it),
 # no reply (allowed, but nothing came back).
@@ -503,6 +509,24 @@ class Store:
                 out[host].append(ip)
         return out
 
+    def countries(self, keep=lambda ip: True) -> dict[str, tuple[str, str]]:
+        """{address: (key, name)} for each address a firewall logged a country for (countries.label:
+        the two-letter code and the country's name, or a name with no known code as written) and
+        ``keep(address)`` accepts. Private ranges and empty values are left out. When files
+        disagree, the value most files gave wins."""
+        from . import countries
+        glob = os.path.join(self.dir, GEO_DIR, "*.parquet")
+        if not _has_parquet(os.path.join(self.dir, GEO_DIR)):
+            return {}
+        votes: dict[str, Counter] = defaultdict(Counter)
+        for ip, raw, n in self.con.execute(
+                f"SELECT ip, country, count(*) FROM read_parquet('{_q(glob)}') "
+                f"WHERE ip IS NOT NULL AND country IS NOT NULL GROUP BY ip, country ORDER BY ip, country").fetchall():
+            got = countries.label(raw)
+            if got and keep(ip):
+                votes[ip][got] += n
+        return {ip: v.most_common(1)[0][0] for ip, v in votes.items()}
+
     def flow_span(self) -> tuple[int, datetime | None, datetime | None]:
         """(timed flows between two addresses, first, last)."""
         row = self.con.execute("SELECT count(*), min(ts), max(ts) FROM flows "
@@ -808,6 +832,7 @@ class PartWriter:
         self.con = None
         self.flows, self.events = [], {"zeek_events": [], "ot_events": [], "cloud_events": [], "host_events": []}
         self.sightings: list[tuple] = []
+        self.geo: set[tuple[str, str]] = set()
         self.n_flows = self.n_events = 0
         self.base = fid << FID_SHIFT
         self._batch = 0
@@ -862,6 +887,16 @@ class PartWriter:
         if len(self.sightings) >= self.batch_size:
             self._flush_sightings()
 
+    def add_geo(self, g) -> None:
+        """The country a firewall logged beside an address (GeoTag), kept once per file."""
+        self.geo.add((g.ip, g.country))
+
+    def _flush_geo(self):
+        if not self.geo:
+            return
+        write_geo(self._con(), self.dir, sorted(self.geo), f"f{self.fid}")
+        self.geo = set()
+
     def _flush_sightings(self):
         if not self.sightings:
             return
@@ -907,6 +942,7 @@ class PartWriter:
         try:
             self._flush_flows()
             self._flush_sightings()
+            self._flush_geo()
             for name in self.events:
                 self._flush_events(name)
         finally:
@@ -1023,6 +1059,22 @@ def write_sightings(con, workdir: str, rows: list[tuple], name: str) -> None:
         con.execute(
             f"COPY (SELECT * FROM read_csv('{_q(tmp)}', columns={{{cols}}}, header=false, delim=',', "
             f"quote='\"', escape='\"', nullstr='', auto_detect=false, max_line_size=16777216)) "
+            f"TO '{_q(os.path.join(out, name + '.parquet'))}' (FORMAT parquet)")
+    finally:
+        os.remove(tmp)
+
+
+def write_geo(con, workdir: str, rows: list[tuple[str, str]], name: str) -> None:
+    """Write (address, country as logged) rows to ``geo_parquet/<name>.parquet``."""
+    out = os.path.join(workdir, GEO_DIR)
+    os.makedirs(out, exist_ok=True)
+    tmp = os.path.join(workdir, f"geo_{name}.csv")
+    with open(tmp, "w", newline="", encoding="utf-8") as fh:
+        csv.writer(fh).writerows(rows)
+    try:
+        con.execute(
+            f"COPY (SELECT * FROM read_csv('{_q(tmp)}', columns={{'ip': 'VARCHAR', 'country': 'VARCHAR'}}, "
+            f"header=false, delim=',', quote='\"', escape='\"', nullstr='', auto_detect=false)) "
             f"TO '{_q(os.path.join(out, name + '.parquet'))}' (FORMAT parquet)")
     finally:
         os.remove(tmp)

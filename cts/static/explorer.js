@@ -18,6 +18,15 @@ const can3d = !!(cv3 && window.VF3D && window.VF3D.supported());
 let R3 = null, R3inst = null;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+// The country the firewall logged for an outside address (Palo Alto Source / Destination Country).
+// The two-letter code goes beside the address on the map and in lists, the name in details. Nothing
+// is looked up outside the report; an address the firewall gave no country has none here.
+const GEO = D.geo || {}, GEO_NAMES = D.country_names || {};
+const ccOf = ip => { const k = GEO[shown(ip)]; return k && k.length === 2 ? k : ''; };
+const countryOf = ip => { const k = GEO[shown(ip)]; return k ? GEO_NAMES[k] || k : ''; };
+const ccTag = ip => ccOf(ip) ? ` <span class="cc" title="${esc(countryOf(ip))}, as the firewall logged it">${ccOf(ip)}</span>` : '';
+const countryLine = (ip, tag = 'span') => countryOf(ip) ? `<${tag} class="m country">Country: ${esc(countryOf(ip))}` +
+  (ccOf(ip) && countryOf(ip) !== ccOf(ip) ? ` (${ccOf(ip)})` : '') + `, from the firewall log</${tag}>` : '';
 const iocIds = new Set((D.ioc_matches || []).map(item => item.id));
 const iocCounts = D.ioc_counts || {};
 const iocButton = (type, value, label = value) => {
@@ -995,7 +1004,7 @@ function arrow(p, color, al, rb) {
 }
 function nodeLabel(n) {
   if (n.domain) return n.d.id.length > 24 ? n.d.id.slice(0, 23) + '…' : n.d.id;
-  return n.ext ? n.d.id : (n.d.name ? n.d.name.split('.')[0] : shown(n.d.id));
+  return n.ext ? n.d.id + (ccOf(n.d.id) ? ' · ' + ccOf(n.d.id) : '') : (n.d.name ? n.d.name.split('.')[0] : shown(n.d.id));
 }
 function drawNode(n, T) {
   const [x, y, sc] = P(n), r = Math.max(2, n.r * sc);
@@ -1511,7 +1520,7 @@ function tip(n, x, y) {
   else if (n.inet) {
     const e = n.info, more = e.hosts_total - e.targets.length;
     const arrow = t => ({in: '←', out: '→', both: '⇄'})[beamDir(t)];
-    h = `<b>${esc(e.ip)}</b> <span class="m">outside address</span><br>${esc(KIND_TXT[e.kind])}` +
+    h = `<b>${esc(e.ip)}</b> <span class="m">outside address</span>` + (countryOf(e.ip) ? '<br>' + countryLine(e.ip) : '') + `<br>${esc(KIND_TXT[e.kind])}` +
       `<br><span class="m">${e.hosts_total} internal host(s) · ${e.sessions.toLocaleString()} session(s)` + (e.alerts ? ` · ${e.alerts} IPS alert(s) not blocked` : '') + '</span>' +
       (e.out_sessions != null ? `<br><span class="m">Inbound ${e.in_sessions.toLocaleString()} · </span><span style="color:${RETURN}">outbound ${e.out_sessions.toLocaleString()} from ${e.out_hosts} host(s)</span>` : '') +
       (COMBINED && (e.islands || []).length > 1 ? `<br>Exchanged traffic with hosts in ${e.islands.length} of the compared reports` : '') +
@@ -1528,7 +1537,7 @@ function tip(n, x, y) {
       '<br><span style="color:' + C('#2ee6d6') + '">Click for report overview</span>';
   } else if (n.ext) {
     const a = n.info;
-    h = `<b>${esc(a.ip)}</b> <span class="m">outside address · north/south</span><br>${esc(KIND_TXT[a.kind])}` +
+    h = `<b>${esc(a.ip)}</b> <span class="m">outside address · north/south</span>` + (countryOf(a.ip) ? '<br>' + countryLine(a.ip) : '') + `<br>${esc(KIND_TXT[a.kind])}` +
       (a.dir !== 'out' ? `<br><span class="m">Inbound: ${a.sessions} session(s), ${a.established} completed, ${a.blocked} blocked or refused` +
         (a.ports.length ? `; ports ${esc(a.ports.join(', '))}` : '') + '</span>' : '') +
       (a.out_sessions ? `<br><span class="m">Outbound from the host: ${a.out_sessions} session(s), ${a.out_established} completed` +
@@ -1731,7 +1740,7 @@ function addrSection(q, m) {
   if (res.st === 'big') return head + `<div class="hnote">This run saw ${ADDR.addresses.toLocaleString()} addresses, too many to carry in this page. Open this report in Cyber Terrain Scout (Open report) to search them all.</div>`;
   if (!res.list.length) return head + '<div class="hnote">No address in any logged column matches.</div>';
   return head + res.list.slice(0, ADDR_SHOWN).map(a =>
-    `<div class="hrow arow" role="listitem" tabindex="0" data-addr="${esc(a.ip)}"><span class="nm">${esc(shown(a.ip))}` +
+    `<div class="hrow arow" role="listitem" tabindex="0" data-addr="${esc(a.ip)}"><span class="nm">${esc(shown(a.ip))}${ccTag(a.ip)}` +
     (D.focus[a.ip] ? ' <span class="net-badge" title="Also a host on the map">HOST</span>' : '') +
     `<br><span class="ocs">${outcomeChips(a)}</span>` +
     `<br><span class="ip">${esc(a.roles.map(r => ADDR_ROLE[r] || r).join(', '))}${a.peers ? ` · with ${a.peers.toLocaleString()} address${a.peers === 1 ? '' : 'es'}` : ''}</span></span></div>`).join('') +
@@ -1742,6 +1751,7 @@ function addrCard(ip, rows, total) {
   const when = t => t ? esc(t.slice(0, 19).replace('T', ' ')) : '?';
   const peer = p => D.focus[p] ? `<button type="button" class="linkish" data-go="${esc(p)}">${esc(shown(p))}</button>` : esc(shown(p));
   return `<h2>${esc(shown(ip))}</h2><div class="ipline">Everywhere this address was logged: any column, any log type</div>` +
+    countryLine(ip, 'p') +
     (D.focus[ip] ? `<p style="margin:10px 0 0"><button type="button" data-go="${esc(ip)}">Open its host card</button></p>` : '') +
     `<div class="stats"><div class="stat red"><b>${(a.sessions || a.events).toLocaleString()}</b><span>${a.sessions || !a.events ? 'sessions' : 'logged events'}</span></div>` +
     `<div class="stat pink"><b>${a.peers.toLocaleString()}</b><span>other addresses</span></div></div>` +
@@ -2004,8 +2014,8 @@ function ipRow(kind, item) {
   if (kind === 'atk') {
     const a = item;
     return `<details class="ip-entry" data-k="atk" data-ip="${esc(a.ip)}"><summary class="row"><span class="kind k-${a.kind}" title="${esc(KIND_TXT[a.kind])}"></span>` +
-      `<span class="ip">${esc(a.ip)}</span><span class="lk">${a.sessions ? '← ' + a.sessions : ''}${a.sessions && a.out_sessions ? '  ' : ''}${a.out_sessions ? '→ ' + a.out_sessions : ''}${a.alerts ? ' · ' + a.alerts + ' IPS' : ''}</span></summary>` +
-      `<div class="ip-detail">${esc(KIND_TXT[a.kind])}${iocIds.has('ip:' + a.ip) ? ' · ' + iocButton('ip', a.ip, 'Report overview') : ''}` +
+      `<span class="ip">${esc(a.ip)}${ccTag(a.ip)}</span><span class="lk">${a.sessions ? '← ' + a.sessions : ''}${a.sessions && a.out_sessions ? '  ' : ''}${a.out_sessions ? '→ ' + a.out_sessions : ''}${a.alerts ? ' · ' + a.alerts + ' IPS' : ''}</span></summary>` +
+      `<div class="ip-detail">${countryOf(a.ip) ? countryLine(a.ip) + '<br>' : ''}${esc(KIND_TXT[a.kind])}${iocIds.has('ip:' + a.ip) ? ' · ' + iocButton('ip', a.ip, 'Report overview') : ''}` +
       `${a.established ? ' · ' + a.established + ' inbound completed' : ''}${a.blocked ? ' · ' + a.blocked + ' blocked or refused' : ''}` +
       `${a.ports.length ? ' · ports ' + esc(a.ports.join(', ')) : ''}${a.alerts_blocked ? ' · ' + a.alerts_blocked + ' IPS blocked' : ''}` +
       `${a.dir === 'both' && a.out_sessions ? ' · host also connected out' + (a.out_ports.length ? ' on ' + esc(a.out_ports.join(', ')) : '') : ''}` +

@@ -153,6 +153,19 @@ def _island(data: dict, k: int, shared: dict, iocs: dict) -> dict:
             "subnets": [{**s, "id": _sid(s["id"], k), "net": k} for s in data.get("subnets") or []]}
 
 
+def _geo(geo: dict, names: dict, internet: list, focus: dict) -> dict:
+    """The Explorer's country table (explore.build's "geo" and "country_names") for the outside
+    addresses this map shows: the internet panel's and the host cards' lists."""
+    shown = {e["ip"] for e in internet}
+    for card in focus.values():
+        for a in (card or {}).get("attackers") or ():
+            shown.add(a.get("ip"))
+    kept = {ip: key for ip, key in geo.items() if ip in shown}
+    if not kept:
+        return {}
+    return {"geo": kept, "country_names": {k: names.get(k, k) for k in sorted(set(kept.values()))}}
+
+
 def build(result: dict, log=None) -> tuple[dict | None, list[dict], list[str]]:
     """The all-networks Explorer data for a comparison, the indicator list for its details drawer, and
     notes on reports that couldn't be drawn. The data is None when no report has an Explorer page."""
@@ -171,6 +184,8 @@ def build(result: dict, log=None) -> tuple[dict | None, list[dict], list[str]]:
     links, risky, sublinks, subnets = [], [], [], []
     inet: dict[str, _Inet] = {}
     briefs: dict = {}
+    geo: dict = {}           # the firewalls' countries for outside addresses, over every report
+    geo_names: dict = {}
     counts = {"hosts": 0, "flows": 0, "p1": 0, "alerts": 0}
     window: list = [None, None]
     vuln_data = False
@@ -220,6 +235,10 @@ def build(result: dict, log=None) -> tuple[dict | None, list[dict], list[str]]:
         vuln_data = vuln_data or data.get("vulnerability_data_available", True) is not False
         if isinstance(data.get("article_briefs"), dict):
             briefs.update(data["article_briefs"])
+        if isinstance(data.get("geo"), dict):
+            for ip, key in data["geo"].items():
+                geo.setdefault(ip, key)
+            geo_names.update(data.get("country_names") or {})
         island_of[r] = k
         islands.append({"r": r, "name": row["name"], "network": row["network"], "generated": row["generated"],
                         "href": explorer_href(row.get("href") or ""), "hosts": report_counts["hosts"],
@@ -323,6 +342,7 @@ def build(result: dict, log=None) -> tuple[dict | None, list[dict], list[str]]:
         "internet_out_total": sum(e.out_sessions > 0 for e in entries),
         "ioc_counts": dict(ioc_counts),
         "article_briefs": briefs,
+        **_geo(geo, geo_names, internet, focus),
         "start": None,
         "timeline": None,
         "combined": {"reports": islands, "items": items, "networks": len(names), "notes": notes,

@@ -29,7 +29,7 @@ import shutil
 import duckdb
 
 from ..schema import ParseStats, ThreatEvent
-from ..store import SIGHTINGS_DIR, sighting_row, utc, write_sightings
+from ..store import GEO_DIR, SIGHTINGS_DIR, sighting_row, utc, write_sightings
 from ._util import clean_ip, norm_header, open_gzip_binary
 from .paloalto import ALT_FIELDS, DENY_ACTIONS, GP_HEADERS, HEADER_ALIASES, log_addresses
 from .zeek import ESTABLISHED_STATES, REJECTED_STATES
@@ -429,6 +429,8 @@ def _paloalto(path, name, fid, base, workdir, con, stats, header):
                dst_zone, '{_q(name)}' AS source, 'paloalto' AS sensor, {fid} AS fid, {_day_sql('ts_us')} AS day
         FROM r WHERE src_ip IS NOT NULL AND dst_ip IS NOT NULL ORDER BY ln"""
     _write(con, select, workdir, f"f{fid}_native")
+    if "src_cc" in idx or "dst_cc" in idx:
+        _pa_geo(con, c, kind, workdir, fid, "nat_dst" in idx)
     out = os.path.join(workdir, "flows_parquet", f"f{fid}_native.parquet")
     kept, untimed = con.execute(
         f"SELECT count(*), count(*) FILTER (ts_us IS NULL) FROM read_parquet('{_q(out)}')").fetchone()
@@ -479,6 +481,24 @@ def _pa_other_types(con, kind: str, header: list[str], name: str, fid: int, work
             out.append(sighting_row(a))
     if out:
         write_sightings(con, workdir, out, f"f{fid}_native_logs")
+
+
+def _pa_geo(con, c, kind: str, workdir: str, fid: int, nat: bool) -> None:
+    """paloalto.geo_tags: each TRAFFIC / THREAT row's logged source and destination (before NAT)
+    with the country written beside it, once per address and value, to GEO_DIR."""
+    dst = f"coalesce(pr.pre_dst, {_ip('dst', 'md')})" if nat else _ip('dst', 'md')
+    country = lambda k: f"trim(both '\"' FROM trim(coalesce({c(k)}, '')))"
+    out = os.path.join(workdir, GEO_DIR)
+    os.makedirs(out, exist_ok=True)
+    con.execute(f"""
+        COPY (SELECT DISTINCT ip, country FROM (
+                SELECT {_ip('src', 'ms')} AS ip, {country('src_cc')} AS country
+                FROM pr LEFT JOIN ipmap ms ON ms.raw = pr.src WHERE {kind} IN ('TRAFFIC', 'THREAT')
+                UNION ALL
+                SELECT {dst} AS ip, {country('dst_cc')} AS country
+                FROM pr LEFT JOIN ipmap md ON md.raw = pr.dst WHERE {kind} IN ('TRAFFIC', 'THREAT'))
+              WHERE ip IS NOT NULL AND country <> '' ORDER BY ip, country)
+        TO '{_q(os.path.join(out, f"f{fid}_native.parquet"))}' (FORMAT parquet)""")
 
 
 def _pa_nat_target(con, c) -> None:

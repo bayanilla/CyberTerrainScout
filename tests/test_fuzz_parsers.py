@@ -46,7 +46,7 @@ except ImportError:  # pragma: no cover - the tests below skip
 
 from cts.errors import UserError
 from cts.parsers import FORMATS, detect, filebeat, generic, linux, nessus, paloalto, suricata, vpcflow, zeek
-from cts.schema import AddressSeen, Finding, Flow, ParseStats, ThreatEvent, ZeekEvent
+from cts.schema import AddressSeen, Finding, Flow, GeoTag, ParseStats, ThreatEvent, ZeekEvent
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAMPLES = os.path.join(os.path.dirname(HERE), "samples")
@@ -158,6 +158,9 @@ def check_record(tc, r):
         tc.assertIn(r.action, ACTIONS)
         tc.assertTrue(_ts_ok(r.ts), f"bad ts {r.ts!r}")
         tc.assertLessEqual(len(r.line), 500)
+    elif isinstance(r, GeoTag):                             # the country a firewall logged for an address
+        tc.assertTrue(_ip_ok(r.ip) and r.ip, f"bad ip {r.ip!r}")
+        tc.assertTrue(isinstance(r.country, str) and r.country.strip())
     elif isinstance(r, Finding):
         tc.assertTrue(_ip_ok(r.host_ip) and r.host_ip, f"bad host_ip {r.host_ip!r}")
         tc.assertTrue(_port_ok(r.port), f"bad port {r.port!r}")
