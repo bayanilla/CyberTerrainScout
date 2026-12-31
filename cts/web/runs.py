@@ -14,9 +14,9 @@ from ..article_brief import generate_article_briefs
 from ..llm import Analyst, LLMConfig, LLMError, load_results, log_qa, write_brief
 from ..radar import RadarError, lookup as radar_lookup
 from ..report import md_body, save_article_briefs
-from . import explorer_pin
+from . import explorer_pin, search_page
 from .mappings_page import card as mapping_card
-from .pages import asset, page
+from .pages import NAV_CSS, asset, page
 
 # Second CSP for pages of a reopened report (both policies apply). No allow-same-origin: scripts run,
 # but in an opaque origin, so they can't call this server's API or read its other pages.
@@ -109,6 +109,8 @@ def get(req, run_id: str, rest: str):
         }), "application/json", {"Cache-Control": "no-store"})
     if not rest:
         return index(req, run_id, run_dir)
+    if rest in search_page.ROUTES:
+        return search_page.dispatch(req, run_id, run_dir, rest)
     marker = saved.read_marker(os.path.dirname(run_dir))
     if rest.startswith("contacts/"):
         return contacts(req, run_id, run_dir, marker, rest[len("contacts/"):])
@@ -157,6 +159,9 @@ def addresses_file(run_dir: str, marker: dict | None) -> str | None:
 
 
 ADDRESSES_META = '<meta name="cts-addresses" content="{}">'
+# Where the Explorer's Search button goes. Opened from disk the page has no such meta, and the
+# button explains that Search needs Scout running.
+SEARCH_META = '<meta name="cts-search" content="{}">'
 
 
 def explorer_page(req, run_id: str, run_dir: str, marker, target: str, headers):
@@ -168,6 +173,7 @@ def explorer_page(req, run_id: str, run_dir: str, marker, target: str, headers):
     addr = f"contacts/{contacts_token(req.app, run_id)}/" if addresses_file(run_dir, marker) else ""
     page = page.replace(b"<head>", b"<head>" + CONTACTS_META.format(where).encode()
                         + ADDRESSES_META.format(addr).encode()
+                        + SEARCH_META.format(f"/runs/{run_id}/search").encode()
                         + explorer_pin.head(req, run_id, marker), 1)   # pin to case, for an open case's run
     req.send(200, page, "text/html; charset=utf-8", headers)
 
@@ -254,6 +260,8 @@ def index(req, run_id: str, run_dir: str):
              ("Every address seen, with outcomes (Parquet)", "normalized/addresses.parquet"),
              ("Zeek stream events (JSONL)", "normalized/zeek_events.jsonl"),
              ("Industrial protocol events (JSONL)", "normalized/ot_events.jsonl"),
+             ("Palo Alto logs, every column (Parquet)", "normalized/paloalto.parquet"),
+             ("Zeek connection logs, every field (Parquet)", "normalized/zeek_conn.parquet"),
              ("Executive summary (Markdown)", "executive_summary.md"),
              ("Technical report (Markdown)", "technical_report.md")]
     reopened = saved.read_marker(os.path.dirname(run_dir))
@@ -313,12 +321,14 @@ def index(req, run_id: str, run_dir: str):
     in_case = (f'<p class="hint"><a href="/">Investigations</a> / <a href="/cases/{case["id"]}/">{case["id"]} '
                f'{html.escape(case.get("title", ""))}</a></p>' if case else "")
     layouts = mapping_card(req, run_id, results) if reopened is None else ""
-    body = (f"{chat_style}{in_case}{heading}{network}{about_html}{saved_as}{status}{trigger}{items}{layouts}{article_ui}{ai}"
+    has_explorer = os.path.exists(os.path.join(run_dir, "explorer.html")) or bool(reopened and reopened.get("explorer"))
+    runnav = search_page.run_nav(run_id, "results", req.app.data_dir, has_explorer)
+    body = (f"{chat_style}{runnav}{in_case}{heading}{network}{about_html}{saved_as}{status}{trigger}{items}{layouts}{article_ui}{ai}"
             + (f'<p><a href="/cases/{case["id"]}/">Back to the investigation</a> · ' if case else "<p>")
             + "<a href=\"/\">Investigations</a> · <a href=\"/analyze\">New analysis</a> · "
             "<a href=\"/compare\">Compare with other reports</a></p>"
             f"{chat_script}{ARTICLE_PROGRESS_SCRIPT}")
-    req.send(200, page(f"{name} · Results" if name else "Results", body))
+    req.send(200, page(f"{name} · Results" if name else "Results", body, f"<style>{NAV_CSS}</style>"))
 
 
 def _article_briefs(result: dict, cfg, csrf: str, here: str) -> str:

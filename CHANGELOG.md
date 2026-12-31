@@ -4,6 +4,11 @@ Notable changes for analysts and operators. Each release's image is published as
 `ghcr.io/bayanilla/cyberterrainscout:<version>`. Reports keep the version they were made with; analyze
 again to get a release's changes.
 
+## Unreleased
+
+- New **Search** page for every analysis: type searches over the run's saved logs in a pipe syntax modelled on Splunk's search language, for example `index=flows src_ip=10.* dst_ip!=10.* | stats sum(bytes_out) as bytes_out count by src_ip dst_ip | sort -bytes_out | head 5`. Filters (`field=value` with `*` wildcards, `!=`, `< >`, `AND OR NOT`, IPv4 ranges, bare words) and the commands `stats` (count, dc, sum, avg, min, max, values, earliest, latest, `by _time span=1h`), `table`, `fields`, `sort`, `head`, `top`, `rare`, `where`, `rename`, `dedup` and `search`. Indexes: `flows`, `alerts`, `findings`, `zeek` (with every stream's own fields), `zeek_conn`, `paloalto`, `ot` and the Linux and Windows host log tables. A fields panel with top values, starter searches, saved and recent searches, click a value to add or exclude it, open an address in the Explorer or pin it to the investigation, CSV export, and an SQL tab with the DuckDB query that ran. Search runs locally on the run's own files; nothing is indexed or sent anywhere. Runs get a row of links between their pages (Results, Explorer, Search, Investigation), and the Explorer a **Search** button after Scanners that opens the page with the host you have open; in an `explorer.html` opened from a folder it is greyed out and says that Search needs Scout running. See [docs/SEARCH.md](docs/SEARCH.md).
+- Every column of Palo Alto CSV exports (`normalized/paloalto.parquet`: rule, source user, URL category, session end reason, ...) and every field of Zeek conn logs (`normalized/zeek_conn.parquet`: uid, duration, conn_state, history, ...) is now kept with the run's full copies, for Search. They take extra disk space on large logs; `--no-normalized-copies` leaves them out. Analyze again to search them on earlier runs.
+
 ## 0.2.0 (2026-12-31)
 
 - Explorer Scanners view: click a source address or a country code in any connection row to narrow the Connections report to it, the same as clicking an address in the summary or a country on the map. Summary addresses now look like links, so the click is easy to find.

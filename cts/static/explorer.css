@@ -32,7 +32,10 @@ padding:1px 6px;margin-left:8px;pointer-events:auto;cursor:help;white-space:nowr
 max-width:min(620px,calc(100vw - var(--about-left,18px) - var(--about-right,18px)));
 font-size:12.5px;line-height:1.45;color:#c4d2e4;background:rgba(10,18,32,.9);border:1px solid var(--line);border-top:2px solid var(--cyan);
 border-radius:8px;padding:7px 11px;backdrop-filter:blur(8px);box-shadow:0 8px 30px rgba(0,0,0,.45);animation:aboutIn .25s ease-out}
-#about[hidden]{display:none}#about b{color:var(--fg);font-weight:600}
+#about[hidden]{display:none}
+#btn-search[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+#search-note{position:fixed;top:64px;right:18px;z-index:7;max-width:360px;padding:10px 12px;font-size:13px;line-height:1.5;
+  background:var(--panel,#0f172a);color:var(--fg);border:1px solid var(--line);border-radius:6px}#search-note[hidden]{display:none}#about b{color:var(--fg);font-weight:600}
 @keyframes aboutIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 #about:not([hidden])~#hint{opacity:0}
 #about-toggle{width:34px;padding:6px 0;font-weight:700;color:var(--cyan)}

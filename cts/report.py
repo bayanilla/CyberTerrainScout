@@ -873,6 +873,8 @@ def write_all(res: dict, ds, outdir: str, copies: bool = True) -> dict[str, str]
         p = os.path.join(outdir, "normalized", "flows.csv")
         ds.flow_store().export_flows_csv(p)
         paths["normalized/flows.csv"] = p
+        from . import rawcopy               # every column of Palo Alto exports and Zeek conn logs
+        paths.update(rawcopy.write(ds.flow_store().dir, outdir))
 
     # every internal address that was probed and never answered: not a host, but nothing is dropped
     from .correlate import _Net

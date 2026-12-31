@@ -49,6 +49,10 @@ CSRF token: a `csrf` form field, a `csrf` JSON field, or an `X-CSRF-Token` heade
 | `POST /runs/<id>/article-briefs` | Generates OpenAI article briefs for matched source articles. |
 | `GET /runs/<id>/contacts/<token>/<host>` | One host's full Explorer lists (JSON `attackers`, `peers`) from the run's `normalized/explorer_contacts.parquet`. The token is made by this server and given to the Explorer page it sends (`<meta name="cts-contacts">`); it changes when the server restarts. |
 | `GET /runs/<id>/contacts/<token>/search/<query>` | Hosts whose full Explorer lists hold a matching address, for the Explorer's host search (JSON `hosts`: `[host, side, first matching address, matches]`, `more`). `<query>` is a full IP (exact match), the start of one, or an IPv4 range `a.b.c.d/n`; anything else gets 400. Same token as above. |
+| `GET /runs/<id>/search` | The run's Search page (`?q=` fills the box and runs the search). See [docs/SEARCH.md](docs/SEARCH.md). |
+| `GET /runs/<id>/search.json?q=&from=&to=` | Runs a search over the run's saved logs: JSON `columns`, `rows` (at most 1,000), `truncated`, `matched`, `transforming`, `event_columns`, `events`, `sql`, `note`, `seconds`. `from`/`to` are UTC times. A search that can't run gets 400 with `error`. |
+| `GET /runs/<id>/search.csv?q=&from=&to=` | The same search as a CSV download (up to 100,000 rows). |
+| `GET /runs/<id>/search-fields.json` | The run's searchable indexes with their fields and time ranges, and why usual ones are missing. |
 | `GET /runs/<id>/radar-status` | Whether a Cloudflare Radar token is configured. |
 | `POST /runs/<id>/radar` | Looks up one matched IP or domain indicator on Cloudflare Radar (JSON `type`, `value`). |
 | `GET /metrics` | Metrics over the investigations: tiles and bar charts (query `period=7\|30\|90\|all`, default 30; optional `network` and `severity`). |
