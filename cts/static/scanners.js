@@ -82,14 +82,17 @@ function connShown() {
 // ---------------------------------------------------------------- the heat map
 const SH = A.shapes || null, NS = 'http://www.w3.org/2000/svg';
 const html = document.documentElement;
-const cssVar = n => getComputedStyle(html).getPropertyValue(n).trim();
 const hexRgb = h => { h = (h || '').replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16); return Number.isFinite(n) && h.length === 6 ? [n >> 16 & 255, n >> 8 & 255, n & 255] : null; };
-function heatColour(t) {   // t 0..1: from a faint tint of the accent to the full accent
-  const hot = hexRgb(cssVar('--accent')) || hexRgb(cssVar('--cyan')) || [46, 230, 214];
-  const LIGHT = html.dataset.theme === 'light';
-  const base = LIGHT ? [236, 236, 232] : [40, 44, 50];
-  const k = 0.18 + 0.82 * t;
-  return `rgb(${base.map((b, i) => Math.round(b + (hot[i] - b) * k)).join(',')})`;
+// One sequential range, pale yellow -> orange -> deep red, with no red-green pair so colour-blind analysts can read it:
+// each step is also further from the land colour than the one before, so more addresses always means more contrast.
+// Light theme: ColorBrewer YlOrRd, light to dark. Dark themes: their own steps, dim to bright, so the busiest stand out.
+const HEAT = {light: ['#fecc5c', '#fd8d3c', '#f03b20', '#bd0026'], dark: ['#5e4816', '#7d5413', '#b0581a', '#e0482c', '#ff4a3d']};
+const LAND = {light: '#eeeeec', dark: '#24272c'};
+const heat = (n, max) => max > 1 ? Math.sqrt((n - 1) / (max - 1)) : 1;   // 1 address -> first step, the most -> last
+function heatColour(t) {   // t 0..1: from the fewest addresses (first step) to the most (last step)
+  const ramp = HEAT[html.dataset.theme === 'light' ? 'light' : 'dark'].map(hexRgb);
+  const x = Math.max(0, Math.min(1, t)) * (ramp.length - 1), i = Math.min(ramp.length - 2, Math.floor(x)), f = x - i;
+  return `rgb(${ramp[i].map((a, k) => Math.round(a + (ramp[i + 1][k] - a) * f)).join(',')})`;
 }
 function drawMap() {
   const svg = $('sc-map');
@@ -103,11 +106,11 @@ function drawMap() {
   if (!SH) { svg.closest('.sc-mapwrap').classList.add('empty'); $('sc-legend').innerHTML = ''; return; }
   svg.setAttribute('viewBox', `0 0 ${SH.width} ${SH.height}`);
   svg.textContent = '';
-  const land = LIGHT ? '#dcdcd7' : '#24272c', edge = LIGHT ? '#f7f7f5' : '#111214';
+  const land = LIGHT ? LAND.light : LAND.dark, edge = LIGHT ? '#ffffff' : '#111214';
   const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
   for (const [cc, d] of Object.entries(SH.shapes)) {
     const n = counts.get(cc) || 0;
-    const p = el('path', {d, fill: n ? heatColour(Math.sqrt(n / max)) : land, stroke: edge, 'stroke-width': '.5', 'data-cc': cc});
+    const p = el('path', {d, fill: n ? heatColour(heat(n, max)) : land, stroke: edge, 'stroke-width': '.5', 'data-cc': cc});
     if (n) p.classList.add('hit');
     if (state.country === cc) p.classList.add('picked');
     svg.appendChild(p);
@@ -116,7 +119,7 @@ function drawMap() {
   for (const [cc, [x, y]] of Object.entries(SH.points || {})) {
     const n = counts.get(cc) || 0;
     if (!n) continue;
-    const c = el('circle', {cx: x, cy: y, r: 4.5, fill: heatColour(Math.sqrt(n / max)), stroke: edge, 'stroke-width': '1', 'data-cc': cc});
+    const c = el('circle', {cx: x, cy: y, r: 4.5, fill: heatColour(heat(n, max)), stroke: edge, 'stroke-width': '1', 'data-cc': cc});
     c.classList.add('hit'); if (state.country === cc) c.classList.add('picked');
     svg.appendChild(c);
   }

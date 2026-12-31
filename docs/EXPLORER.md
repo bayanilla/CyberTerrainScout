@@ -54,7 +54,7 @@ The view switcher offers:
   aggressive scanners report: every outside address that touched more than 50 distinct hosts, whatever
   the outcome, the way many SOCs keep it as a SIEM search. Shown only when at least one outside address
   touched more than 10 hosts. Three parts:
-  - a **world heat map** shading each country by how many of the listed source addresses the firewall
+  - a **world heat map** shading each country, from pale yellow through orange to deep red, by how many of the listed source addresses the firewall
     placed there (Palo Alto Source Country), with the countries listed beside it. Countries too small for
     the outlines are dots. Click a country to list only its addresses. Addresses with no country logged
     are counted under the map; without Palo Alto country columns there is no map.
