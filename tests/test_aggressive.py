@@ -141,6 +141,11 @@ class AggressiveScanners(unittest.TestCase):
         self.assertIn('id="scanners-view"', page)
         self.assertIn("window.VFScanners", page)
 
+    def test_heat_map_is_one_warm_range(self):
+        js = explore._read("scanners.js")
+        self.assertIn("const HEAT = {light: ['#fecc5c', '#fd8d3c', '#f03b20', '#bd0026']", js)   # yellow -> deep red
+        self.assertNotIn("--accent')) || hexRgb", js)                                        # no longer the theme's cyan
+
     def test_view_is_offered_from_the_other_views(self):
         for name in ("attackpaths.js", "timeline3d.js", "investigate.js"):
             js = explore._read(name)
