@@ -9,6 +9,21 @@ The country outlines of the Explorer's Scanners heat map at `cts/static/world_co
 from Natural Earth 1:110m Admin 0 countries and 1:50m tiny countries (public domain, same source and terms),
 built by `scripts/build_country_shapes.py`.
 
+## IPinfo Lite
+
+The country and network owner (ASN) of outside addresses come from IPinfo Lite, shipped in the
+image and offline release files as `cts/vendor/ipinfo_lite.mmdb` (downloaded by the release build, not kept
+in git; once updated, a copy in `$CTS_HOME`). IP address data powered by
+[IPinfo](https://ipinfo.io). IPinfo Lite is © IPinfo and licensed under the
+[Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/)
+(CC BY-SA 4.0). The file is distributed unmodified, exactly as downloaded from IPinfo; Scout reads it
+and does not change it. It is a separate work: the PolyForm Noncommercial license of Cyber Terrain
+Scout does **not** apply to it, and you may use, share and adapt the file itself under CC BY-SA 4.0,
+including commercially, as long as you credit IPinfo and share adaptations under the same license.
+Pages that show its data credit IPinfo with a link. See [docs/IPINFO.md](docs/IPINFO.md).
+
+## Other components
+
 The Múcaro browser tab icon at `cts/static/mucaro-icon.svg`, the article
 brief prompt at `cts/mucaro_article_prompt.txt`, and the structured output
 schema at `cts/mucaro_article_schema.json` come from

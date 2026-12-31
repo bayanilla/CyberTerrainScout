@@ -60,6 +60,21 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           case "$version" in *-*) echo "prerelease=true" ;; *) echo "prerelease=false" ;; esac >> "$GITHUB_OUTPUT"
+      # IPinfo Lite (country and network owner, CC BY-SA 4.0) is too large for git, so each release
+      # downloads it into the image with the IPINFO_TOKEN repository secret (a free IPinfo account's
+      # token). The token stays in this step; Scout itself never downloads it unless a user turns that on.
+      - name: IPinfo Lite for the image
+        env:
+          IPINFO_TOKEN: ${{ secrets.IPINFO_TOKEN }}
+          ON_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          if [ -z "$IPINFO_TOKEN" ]; then
+            msg="No IPINFO_TOKEN secret: the image has no IPinfo Lite copy (countries from the logs only)."
+            if [ "$ON_TAG" = true ]; then echo "::error::$msg Add it under Settings > Secrets and variables > Actions."; exit 1; fi
+            echo "::warning::$msg"; exit 0
+          fi
+          curl -fsSL --retry 3 -o cts/vendor/ipinfo_lite.mmdb "https://ipinfo.io/data/ipinfo_lite.mmdb?token=${IPINFO_TOKEN}"
+          python3 -c "from cts.ipinfo import check; c = check('cts/vendor/ipinfo_lite.mmdb'); print('IPinfo Lite, data from', c.date)"
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - name: Tags and labels

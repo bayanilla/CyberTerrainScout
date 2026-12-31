@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 from cts import aggressive, explore, report
 from cts.correlate import Config, correlate
+from cts.ipinfo import Places
 from cts.normalize import Dataset
 from cts.schema import Flow
 
@@ -54,7 +55,7 @@ class AggressiveScanners(unittest.TestCase):
         cls.res = correlate(cls.ds, Config())
         cls.store = cls.ds.flow_store()
         cls.outside = staticmethod(lambda ip: not ip.startswith("10."))
-        cls.geo = {BIG: ("RU", "Russia"), SMALL: ("BR", "Brazil")}
+        cls.geo = Places({BIG: ("RU", "Russia"), SMALL: ("BR", "Brazil")})
 
     def test_summary_counts_and_order(self):
         data = aggressive.page_data(self.store, self.outside, self.geo, 50)
@@ -85,7 +86,7 @@ class AggressiveScanners(unittest.TestCase):
         self.assertIn(TINY, [s["ip"] for s in data["sources"]])
 
     def test_nothing_above_the_floor_gives_no_block(self):
-        self.assertIsNone(aggressive.page_data(self.store, lambda ip: ip == TINY, {}, 50))
+        self.assertIsNone(aggressive.page_data(self.store, lambda ip: ip == TINY, Places({}), 50))
 
     def test_action_names(self):
         self.assertEqual([aggressive.action_name(a) for a in ("allow", "deny", "reject", "drop", "", None)],
@@ -94,7 +95,7 @@ class AggressiveScanners(unittest.TestCase):
     def test_explorer_carries_the_view_and_nat(self):
         store = self.store
         old_c, old_p = store.countries, store.published_as
-        store.countries = lambda keep=None: dict(self.geo)
+        store.countries = lambda keep=None: dict(self.geo.countries)
         store.published_as = lambda limit=4: {"10.9.2.1": [NAT_PUBLIC]}
         try:
             data = explore.build(self.res, self.ds)
@@ -108,7 +109,7 @@ class AggressiveScanners(unittest.TestCase):
         self.assertEqual(agg["nat"], {k: "10.9.2.1"})
 
     def test_no_country_no_map(self):
-        data = aggressive.page_data(self.store, self.outside, {}, 50)
+        data = aggressive.page_data(self.store, self.outside, Places({}), 50)
         self.assertFalse(any(s["cc"] for s in data["sources"]))
         built = explore.build(self.res, self.ds)
         self.assertNotIn("shapes", built["aggressive"])

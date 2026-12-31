@@ -228,6 +228,38 @@ def _mappings(args) -> int:
     return 0
 
 
+def _ipinfo(args) -> int:
+    """cts ipinfo [status | install FILE | update]."""
+    from . import ipinfo
+    try:
+        if args.action == "install":
+            if not args.file:
+                print("Give the file: cts ipinfo install ipinfo_lite.mmdb", file=sys.stderr)
+                return 2
+            copy = ipinfo.install(args.file)
+            print(f"Installed IPinfo Lite (data from {copy.date or 'an unknown date'}) at {copy.path}")
+        elif args.action == "update":
+            token = os.environ.get(ipinfo.TOKEN_ENV, "").strip()
+            if not token and sys.stdin.isatty():
+                import getpass
+                token = getpass.getpass("IPinfo token (not shown, not saved): ")
+            copy = ipinfo.download(token)
+            print(f"Updated IPinfo Lite (data from {copy.date or 'an unknown date'}) at {copy.path}")
+    except ipinfo.IPinfoError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    copy = ipinfo.current()
+    if copy is None:
+        print("No IPinfo Lite copy in use: countries come from the logs only, and no network owners are shown.")
+        return 0
+    age = copy.age_days()
+    print(f"IPinfo Lite in use: {copy.path} ({copy.kind} copy)")
+    print(f"Data from {copy.date or 'an unknown date'}" + (f", {age} day{'s' if age != 1 else ''} old" if age is not None else ""))
+    print("Updates: " + ("once a day while the server runs (IPINFO_TOKEN is set)" if os.environ.get(ipinfo.TOKEN_ENV)
+                         else "off. Scout never downloads it unless you run `cts ipinfo update` or set IPINFO_TOKEN."))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="cts", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -376,6 +408,13 @@ def main(argv=None) -> int:
     fb.add_argument("-o", "--out", default="zeek_from_filebeat",
                     help="folder for conn.log, dns.log, ... (Zeek JSON; default zeek_from_filebeat)")
 
+    ip = sub.add_parser("ipinfo", help="show, install or update the IPinfo Lite copy used for country and network "
+                                       "owner (never updated unless you run this or set IPINFO_TOKEN for the server)")
+    ip.add_argument("action", nargs="?", choices=("status", "install", "update"), default="status",
+                    help="status (default): which copy is used and how old its data is; install FILE: use an "
+                         "IPinfo Lite .mmdb you downloaded; update: download it now with your token (env IPINFO_TOKEN, "
+                         "else asked for)")
+    ip.add_argument("file", nargs="?", help="with install: the ipinfo_lite.mmdb file")
     mp = sub.add_parser("mappings", help="list, approve or retire saved column mappings for log layouts "
                                          "the fallback reader had to guess")
     mp.add_argument("action", choices=("list", "show", "approve", "retire"),
@@ -406,6 +445,8 @@ def main(argv=None) -> int:
         return 0
     if args.cmd == "mappings":
         return _mappings(args)
+    if args.cmd == "ipinfo":
+        return _ipinfo(args)
     if args.cmd == "compare":
         return _compare(args)
     if args.cmd == "compare-sample":

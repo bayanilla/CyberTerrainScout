@@ -45,9 +45,11 @@ La herramienta admite formatos específicos de Zeek, firewalls, IDS, AWS, Micros
 Cada análisis genera un resumen ejecutivo, un informe técnico, el Explorador en HTML y resultados en CSV y JSON. Las copias normalizadas dependen de la configuración.
 
 - **Guías en español:** [Instalación y primera prueba](docs/es/INICIO.md) · [Interpretación de resultados](docs/es/RESULTADOS.md).
-- **Referencias técnicas en inglés:** [Arquitectura](ARCHITECTURE.md) · [Métodos](METHODS.md) · [Explorador](docs/EXPLORER.md) · [Comparación](docs/COMPARE.md) · [Solución de problemas](docs/TROUBLESHOOTING.md).
+- **Referencias técnicas en inglés:** [Arquitectura](ARCHITECTURE.md) · [Métodos](METHODS.md) · [Explorador](docs/EXPLORER.md) · [Comparación](docs/COMPARE.md) · [Solución de problemas](docs/TROUBLESHOOTING.md) · [País y red de las direcciones (IPinfo Lite)](docs/IPINFO.md).
 - **Para desarrolladores (inglés):** [Desarrollo](DEVELOPMENT.md) · [API local](API.md) · [Motor](docs/ENGINE.md) · [Cambios](CHANGELOG.md).
 
 ## Licencia
 
 Cyber Terrain Scout usa la [licencia PolyForm Noncommercial 1.0.0](LICENSE). Si lo vas a evaluar para una empresa o piensas darle un uso comercial, confirma el permiso con el responsable del proyecto antes de proceder. Este resumen no cambia los términos de la licencia. Consulta también los [avisos de terceros](THIRD_PARTY_NOTICES.md).
+
+Datos de direcciones IP por cortesía de [IPinfo](https://ipinfo.io). La base de datos IPinfo Lite incluida usa la licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es), no PolyForm. Scout nunca descarga actualizaciones a menos que las actives; consulta la [guía de IPinfo Lite](docs/IPINFO.md) (inglés).

@@ -8,7 +8,8 @@ hosts and was let in every time is listed here too, which is the one an analyst 
 
 Two reports come out of it, for the Explorer's Scanners view and as CSV files in the run folder:
 
-* the summary, one row per outside address: its country (as the firewall logged it), hosts touched,
+* the summary, one row per outside address: its country (as the firewall logged it, else from
+  IPinfo Lite) and the network that owns it (IPinfo Lite, ipinfo.py), hosts touched,
   ports tried, connections allowed and blocked, bytes, and first and last seen;
 * the connections, one row per session of those addresses: time, source, destination and port,
   action, bytes sent and received and the source's country, in time order.
@@ -31,10 +32,11 @@ TOP_PORTS = 12              # ports named per source in the summary (the count c
 
 SUMMARY_FILE = "aggressive_scanners.csv"
 CONNECTIONS_FILE = "aggressive_scanner_connections.csv"
-SUMMARY_COLUMNS = ["source_ip", "country_code", "country", "hosts_touched", "ports_tried", "top_ports",
+SUMMARY_COLUMNS = ["source_ip", "country_code", "country", "country_from", "asn", "network_owner",
+                   "network_domain", "hosts_touched", "ports_tried", "top_ports",
                    "connections", "allowed", "allowed_answered", "blocked", "bytes_sent", "bytes_received",
                    "first_seen_utc", "last_seen_utc"]
-CONNECTION_COLUMNS = ["time_utc", "source_ip", "country_code", "destination_ip", "destination_port", "protocol",
+CONNECTION_COLUMNS = ["time_utc", "source_ip", "country_code", "asn", "destination_ip", "destination_port", "protocol",
                       "action", "bytes_sent", "bytes_received", "log_source"]
 
 # how a session ended, as the reports word it: allow -> allowed, deny (firewall/IPS) -> blocked,
@@ -62,7 +64,7 @@ def outside_of(internal_nets):
     return outside
 
 
-def _sources(con, outside, floor: int) -> list[str]:
+def sources(con, outside, floor: int) -> list[str]:
     """Outside sources that touched more than ``floor`` distinct hosts, busiest first."""
     rows = con.execute(f"""
         SELECT src_ip, count(DISTINCT dst_ip) AS h FROM flows
@@ -82,7 +84,7 @@ def _iso(ts) -> str:
     return ts.isoformat(timespec="seconds") + "Z" if ts is not None else ""
 
 
-def summary_rows(con, ips: list[str], countries: dict) -> list[dict]:
+def summary_rows(con, ips: list[str], places) -> list[dict]:
     """One dict per source in ``ips`` (agg_src must hold them), worst first: most hosts touched,
     then most connections allowed."""
     out = []
@@ -94,8 +96,11 @@ def summary_rows(con, ips: list[str], countries: dict) -> list[dict]:
                    coalesce(sum(f.bytes_out), 0), coalesce(sum(f.bytes_in), 0), min(f.ts), max(f.ts)
             FROM flows f JOIN agg_src s ON s.ip = f.src_ip WHERE f.src_ip <> f.dst_ip
             GROUP BY f.src_ip""").fetchall():
-        code, name = countries.get(ip, ("", ""))
+        code, name = places.countries.get(ip, ("", ""))
+        asn, owner, domain = places.owner(ip)
         out.append({"ip": ip, "cc": code if len(code) == 2 else "", "country": name or code,
+                    "country_from": "" if not code else "ipinfo" if ip in places.looked_up else "log",
+                    "asn": asn, "owner": owner, "domain": domain,
                     "hosts": int(hosts), "ports": int(ports), "top_ports": [], "connections": int(n),
                     "allowed": int(allowed), "answered": int(answered), "blocked": int(blocked),
                     "bytes_out": int(b_out), "bytes_in": int(b_in), "first": _iso(first), "last": _iso(last)})
@@ -126,17 +131,17 @@ def connection_rows(con, per_source: int | None = None, limit: int | None = None
         ORDER BY ts NULLS LAST, seq {cut}""").fetchall()
 
 
-def page_data(store, outside, countries: dict, min_hosts: int = DEFAULT_MIN_HOSTS) -> dict | None:
+def page_data(store, outside, places, min_hosts: int = DEFAULT_MIN_HOSTS) -> dict | None:
     """The ``aggressive`` block of the Explorer data, or None when no outside address touched more
     than FLOOR hosts. Times in the connection rows are seconds from ``t0``; addresses are indexes
     into ``sources`` (the scanner) and ``dst`` (the hosts touched); actions index into ACTIONS."""
     con = store.con
     floor = min(FLOOR, int(min_hosts))
-    ips = _sources(con, outside, floor)
+    ips = sources(con, outside, floor)
     if not ips:
         return None
     _register(con, ips)
-    rows = summary_rows(con, ips, countries)
+    rows = summary_rows(con, ips, places)
     order = {r["ip"]: k for k, r in enumerate(rows)}
     total = int(con.execute("SELECT count(*) FROM flows f JOIN agg_src s ON s.ip = f.src_ip "
                             "WHERE f.src_ip <> f.dst_ip").fetchone()[0])
@@ -156,21 +161,22 @@ def page_data(store, outside, countries: dict, min_hosts: int = DEFAULT_MIN_HOST
             "per_source": PER_SOURCE, "max_connections": MAX_CONNECTIONS}
 
 
-def write_csv(store, outside, countries: dict, outdir: str, min_hosts: int = DEFAULT_MIN_HOSTS) -> dict[str, str]:
+def write_csv(store, outside, places, outdir: str, min_hosts: int = DEFAULT_MIN_HOSTS) -> dict[str, str]:
     """Write the summary and every connection of the sources above ``min_hosts`` to the run folder.
     Both files are written, with a header only, when no source is above the limit."""
     from .report import csv_row
     con = store.con
-    ips = _sources(con, outside, min_hosts)
+    ips = sources(con, outside, min_hosts)
     _register(con, ips)
-    rows = summary_rows(con, ips, countries) if ips else []
+    rows = summary_rows(con, ips, places) if ips else []
     paths = {}
     p = os.path.join(outdir, SUMMARY_FILE)
     with open(p, "w", newline="", encoding="utf-8") as fh:
         cw = csv.writer(fh)
         cw.writerow(SUMMARY_COLUMNS)
         for r in rows:
-            cw.writerow(csv_row([r["ip"], r["cc"], r["country"], r["hosts"], r["ports"],
+            cw.writerow(csv_row([r["ip"], r["cc"], r["country"], r["country_from"], r["asn"], r["owner"],
+                                 r["domain"], r["hosts"], r["ports"],
                                  " ".join(str(x) for x in r["top_ports"]), r["connections"], r["allowed"],
                                  r["answered"], r["blocked"], r["bytes_out"], r["bytes_in"], r["first"], r["last"]]))
     paths[SUMMARY_FILE] = p
@@ -180,8 +186,8 @@ def write_csv(store, outside, countries: dict, outdir: str, min_hosts: int = DEF
         cw.writerow(CONNECTION_COLUMNS)
         if ips:
             for ts, src, dst, port, proto, action, b_out, b_in, source, _seq, _k in connection_rows(con):
-                code = countries.get(src, ("", ""))[0]
-                cw.writerow(csv_row([_iso(ts), src, code if len(code) == 2 else "", dst,
+                code = places.countries.get(src, ("", ""))[0]
+                cw.writerow(csv_row([_iso(ts), src, code if len(code) == 2 else "", places.owners.get(src, ""), dst,
                                      "" if port is None else port, proto or "", action_name(action),
                                      "" if b_out is None else b_out, "" if b_in is None else b_in, source or ""]))
     paths[CONNECTIONS_FILE] = p

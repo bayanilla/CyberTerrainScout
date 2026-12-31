@@ -53,8 +53,13 @@ Each run produces an executive summary, a technical report, Explorer HTML, and C
 | Work with several sites or investigate a host | [Compare reports](docs/COMPARE.md), [Explorer](docs/EXPLORER.md) |
 | Check deployment, data handling or limits | [Architecture](ARCHITECTURE.md), [limits](docs/LIMITS.md), [troubleshooting](docs/TROUBLESHOOTING.md) |
 | Understand optional assistant features | [Security Assistant](docs/SECURITY_ASSISTANT.md) |
+| Check or update country and network data | [IPinfo Lite](docs/IPINFO.md) |
 | Contribute or maintain the project | [Development](DEVELOPMENT.md), [local API](API.md), [engine](docs/ENGINE.md), [changelog](CHANGELOG.md) |
 
 ## License
 
 Cyber Terrain Scout is available under the [PolyForm Noncommercial License 1.0.0](LICENSE). If you are evaluating it for a business or planning any commercial use, confirm permission with the project owner before proceeding. This summary does not change the license. See [third-party notices](THIRD_PARTY_NOTICES.md) for separately licensed components.
+
+IP address data powered by [IPinfo](https://ipinfo.io). The IPinfo Lite database in the image and release files is licensed
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not PolyForm. Scout never downloads
+updates unless you turn that on; see [country and network data](docs/IPINFO.md).

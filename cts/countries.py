@@ -3,8 +3,8 @@
 Palo Alto traffic and threat logs carry a Source Country and Destination Country (syslog fields
 srcloc / dstloc). PAN-OS 11 writes the country's name there (United States), in syslog lines and CSV
 exports alike; other versions and log forwarders may write the two-letter ISO 3166 code (US). Both
-are read. Private addresses get a range instead of a country (10.0.0.0-10.255.255.255). Nothing is looked up outside the run: the firewall's own GeoIP
-answer is all Scout shows.
+are read. Private addresses get a range instead of a country (10.0.0.0-10.255.255.255). The firewall's answer comes first; for outside addresses
+it gave none, ipinfo.py fills the country from a local IPinfo Lite file.
 
 Names: ISO 3166-1 alpha-2 codes from the tz database's iso3166.tab (public domain), with common
 English short names.

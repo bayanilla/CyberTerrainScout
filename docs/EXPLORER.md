@@ -54,12 +54,12 @@ The view switcher offers:
   aggressive scanners report: every outside address that touched more than 50 distinct hosts, whatever
   the outcome, the way many SOCs keep it as a SIEM search. Shown only when at least one outside address
   touched more than 10 hosts. Three parts:
-  - a **world heat map** shading each country by how many of the listed source addresses the firewall
-    placed there (Palo Alto Source Country), with the countries listed beside it. Countries too small for
+  - a **world heat map** shading each country by how many of the listed source addresses are there
+    (the firewall's Palo Alto Source Country, else [IPinfo Lite](IPINFO.md)), with the countries listed beside it. Countries too small for
     the outlines are dots. Click a country to list only its addresses. Addresses with no country logged
-    are counted under the map; without Palo Alto country columns there is no map.
+    are counted under the map; with neither Palo Alto country columns nor IPinfo Lite there is no map.
   - the **summary**, one row per address, worst first (most hosts touched, then most connections let
-    through): country, hosts touched, ports tried (the busiest named), connections, allowed (and how many
+    through): country, network (the owner of the address, from IPinfo Lite), hosts touched, ports tried (the busiest named), connections, allowed (and how many
     were answered), blocked, first and last seen. Click a column heading to sort, a row to see its
     connections.
   - the **connections**, one row per session, in time order: time, source, country, destination, port,
