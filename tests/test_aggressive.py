@@ -85,8 +85,10 @@ class AggressiveScanners(unittest.TestCase):
         self.assertEqual(data["floor"], 3)
         self.assertIn(TINY, [s["ip"] for s in data["sources"]])
 
-    def test_nothing_above_the_floor_gives_no_block(self):
-        self.assertIsNone(aggressive.page_data(self.store, lambda ip: ip == TINY, Places({}), 50))
+    def test_nothing_above_the_floor_gives_an_empty_block(self):
+        # the page still offers the view and says why it is empty, so it needs the limit and floor
+        data = aggressive.page_data(self.store, lambda ip: ip == TINY, Places({}), 50)
+        self.assertEqual((data["min_hosts"], data["floor"], data["sources"], data["connections"]), (50, 10, [], []))
 
     def test_action_names(self):
         self.assertEqual([aggressive.action_name(a) for a in ("allow", "deny", "reject", "drop", "", None)],

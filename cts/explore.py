@@ -571,13 +571,12 @@ def build(res: dict, ds, cfg: Config | None = None, cap: int | None | str = "set
     # Scanners view: outside addresses that touched more than the run's limit of hosts (aggressive.py)
     agg = aggressive.page_data(store, ext, places, int(res["config"].get("aggressive_min_hosts")
                                                      or aggressive.DEFAULT_MIN_HOSTS))
-    if agg is not None:
-        # a destination logged under its public address opens the host it is translated to
-        public = {pub: host for host, pubs in published.items() for pub in pubs}
-        agg["nat"] = {k: public[ip] for k, ip in enumerate(agg["dst"]) if ip in public}
-        if any(s["cc"] for s in agg["sources"]):
-            agg["shapes"] = country_shapes()
-        data["aggressive"] = agg
+    # a destination logged under its public address opens the host it is translated to
+    public = {pub: host for host, pubs in published.items() for pub in pubs}
+    agg["nat"] = {k: public[ip] for k, ip in enumerate(agg["dst"]) if ip in public}
+    if any(s["cc"] for s in agg["sources"]):
+        agg["shapes"] = country_shapes()
+    data["aggressive"] = agg
     if res.get("cloud"):
         from .cloudtrail import explorer as cloud_explorer
         cloud_explorer(data, res["cloud"])          # the AWS account node, host cards, CloudTrail-only view

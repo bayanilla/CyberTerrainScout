@@ -201,7 +201,10 @@ def check(page_path: Path, browser, shots: Path) -> list[str]:
         page.click("#btn-scanners")
         step("scanners")
         s = page.evaluate("VFScanners.stats()")
-        if not s["sources"] or not page.evaluate("document.querySelectorAll('#sc-sum tbody tr[data-k]').length") and s["listed"]:
+        if not s["sources"]:
+            if page.evaluate("document.getElementById('sc-empty').hidden"):
+                problems.append("scanners: no addresses in the data and no note saying so")
+        elif not page.evaluate("document.querySelectorAll('#sc-sum tbody tr[data-k]').length") and s["listed"]:
             problems.append(f"scanners: {s['sources']} addresses in the data, {s['listed']} above the limit, none in the summary")
         page.evaluate("VFScanners.close()")
 

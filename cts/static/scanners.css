@@ -68,3 +68,7 @@
 [data-theme="light"] #sc-conn tr.let td:first-child{box-shadow:inset 3px 0 0 #c2570c}
 @media(max-width:900px){#scanners-view .sc-body{grid-template-columns:1fr}#scanners-view .sc-top{flex-wrap:wrap}}
 #scanners-view .sc-credit{margin:6px 0 0;font-size:11px}#scanners-view .sc-credit a{color:inherit}
+#scanners-view .sc-empty{max-width:760px;margin:48px auto;padding:22px 26px;border:1px solid var(--line);border-radius:10px;background:var(--glass);font-size:14px;line-height:1.55}
+#scanners-view .sc-empty p{margin:0 0 10px}
+#scanners-view .sc-empty p:last-child{margin:0;color:var(--muted)}
+#scanners-view .sc-empty[hidden],#scanners-view .sc-body[hidden],#scanners-view .sc-limit[hidden]{display:none}

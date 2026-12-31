@@ -131,15 +131,19 @@ def connection_rows(con, per_source: int | None = None, limit: int | None = None
         ORDER BY ts NULLS LAST, seq {cut}""").fetchall()
 
 
-def page_data(store, outside, places, min_hosts: int = DEFAULT_MIN_HOSTS) -> dict | None:
-    """The ``aggressive`` block of the Explorer data, or None when no outside address touched more
-    than FLOOR hosts. Times in the connection rows are seconds from ``t0``; addresses are indexes
-    into ``sources`` (the scanner) and ``dst`` (the hosts touched); actions index into ACTIONS."""
+def page_data(store, outside, places, min_hosts: int = DEFAULT_MIN_HOSTS) -> dict:
+    """The ``aggressive`` block of the Explorer data. Times in the connection rows are seconds from
+    ``t0``; addresses are indexes into ``sources`` (the scanner) and ``dst`` (the hosts touched);
+    actions index into ACTIONS. When no outside address touched more than the floor, the lists are
+    empty and the view says so, rather than the page hiding the view."""
     con = store.con
     floor = min(FLOOR, int(min_hosts))
+    block = {"min_hosts": int(min_hosts), "floor": floor, "sources": [], "t0": None, "dst": [], "log_sources": [],
+             "actions": list(ACTIONS), "connections": [], "connections_total": 0, "cut": False,
+             "per_source": PER_SOURCE, "max_connections": MAX_CONNECTIONS}
     ips = sources(con, outside, floor)
     if not ips:
-        return None
+        return block
     _register(con, ips)
     rows = summary_rows(con, ips, places)
     order = {r["ip"]: k for k, r in enumerate(rows)}
@@ -155,10 +159,9 @@ def page_data(store, outside, places, min_hosts: int = DEFAULT_MIN_HOSTS) -> dic
         out.append([round((ts - t0).total_seconds(), 3) if ts is not None and t0 is not None else None,
                     order[src], dst_ix.setdefault(dst, len(dst_ix)), port, proto or "",
                     ACTIONS.index(action_name(action)), b_out, b_in, srcs.setdefault(source or "", len(srcs))])
-    return {"min_hosts": int(min_hosts), "floor": floor, "sources": rows,
-            "t0": _iso(t0), "dst": list(dst_ix), "log_sources": list(srcs), "actions": list(ACTIONS),
-            "connections": out, "connections_total": total, "cut": len(out) < total,
-            "per_source": PER_SOURCE, "max_connections": MAX_CONNECTIONS}
+    block.update(sources=rows, t0=_iso(t0), dst=list(dst_ix), log_sources=list(srcs), connections=out,
+                 connections_total=total, cut=len(out) < total)
+    return block
 
 
 def write_csv(store, outside, places, outdir: str, min_hosts: int = DEFAULT_MIN_HOSTS) -> dict[str, str]:
