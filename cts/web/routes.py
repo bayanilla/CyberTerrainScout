@@ -8,7 +8,7 @@ import re
 from ..cases import CASE_ID
 from ..runname import RUN_ID
 from . import (attack_card, branding_page, case_record_cards, case_report_page, cases_page, compare_page,  # noqa: F401
-               explorer_pin, folders, mappings_page, metrics_page, observables_page, pins_page, queue, runs,
+               explorer_pin, folders, ipinfo_page, mappings_page, metrics_page, observables_page, pins_page, queue, runs,
                settings, tasks_card, upload)
 
 
@@ -29,6 +29,7 @@ GET = _table([
     (r"/settings", settings.view),
     (r"/team/?", queue.view),
     (r"/branding", branding_page.view),
+    (r"/ipinfo/?", ipinfo_page.view),
     (r"/mappings/?", mappings_page.view),
     (rf"/runs/({RUN_ID})/(.*)", runs.get),
     (r"/compare/?", compare_page.view),
@@ -67,6 +68,7 @@ POST = _table([
     (rf"/runs/({RUN_ID})/(brief|article-briefs|ask)", runs.ai),
     (r"/settings", settings.save),
     (r"/branding", branding_page.save),
+    (r"/ipinfo", ipinfo_page.save),
     (r"/compare", compare_page.run),
     (r"/observables/watch", observables_page.watch),
     (r"/observables/unwatch", observables_page.unwatch),

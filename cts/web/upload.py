@@ -60,7 +60,7 @@ Uploads are copied to this server and limited to {upload_mb} MB in all.</p>
 </form></details>
 {options_after}
 <p class="hint">Formats are detected automatically: {formats}. Folder selection is supported by Chrome and other compatible browsers. Files stay on this machine.
-<a href="/">Investigations</a> · <a href="/compare">Compare reports</a> · <a href="/settings">Security Assistant settings</a> · <a href="/branding">Branding</a></p>
+<a href="/">Investigations</a> · <a href="/compare">Compare reports</a> · <a href="/settings">Security Assistant settings</a> · <a href="/branding">Branding</a> · <a href="/ipinfo">Country and network data</a></p>
 {busy}{config}
 <script>{busy_js}</script>
 <script>{picker_js}</script>

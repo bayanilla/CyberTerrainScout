@@ -26,3 +26,6 @@ branding.json
 coverage-html/
 htmlcov/
 .hypothesis/
+
+# IPinfo Lite (23 MB): the release workflow downloads it into the image; locally use `cts ipinfo install`
+cts/vendor/*.mmdb

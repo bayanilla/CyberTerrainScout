@@ -60,6 +60,20 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           case "$version" in *-*) echo "prerelease=true" ;; *) echo "prerelease=false" ;; esac >> "$GITHUB_OUTPUT"
+      # IPinfo Lite (country and network owner, CC BY-SA 4.0) is too large for git. The maintainer keeps
+      # the current ipinfo_lite.mmdb as a file on the "ipinfo-lite" pre-release of this repository
+      # (uploaded by hand, no token on GitHub); each release copies it into the image. Without it the
+      # image is built anyway, with countries from the logs only, and this step says so.
+      - name: IPinfo Lite for the image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download ipinfo-lite --repo "$GITHUB_REPOSITORY" --pattern ipinfo_lite.mmdb --dir cts/vendor; then
+            python3 -c "from cts.ipinfo import check; c = check('cts/vendor/ipinfo_lite.mmdb'); print('IPinfo Lite, data from', c.date)" \
+              || { rm -f cts/vendor/ipinfo_lite.mmdb; echo "::warning::The ipinfo-lite release's file isn't IPinfo Lite; the image has no copy."; }
+          else
+            echo "::warning::No ipinfo_lite.mmdb on the ipinfo-lite release: the image has no IPinfo Lite copy (countries from the logs only, no network owners). See docs/IPINFO.md."
+          fi
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - name: Tags and labels

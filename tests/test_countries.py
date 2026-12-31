@@ -4,6 +4,7 @@ for outside addresses only."""
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 from cts import countries, explore
 from cts.correlate import Config, correlate
@@ -92,7 +93,8 @@ class Explorer(unittest.TestCase):
         old = store.countries
         store.countries = lambda keep=None: {}
         try:
-            self.assertNotIn("geo", explore.build(res, self.ds))
+            with mock.patch.dict(os.environ, {"CTS_IPINFO_DB": "off"}):     # no IPinfo Lite either
+                self.assertNotIn("geo", explore.build(res, self.ds))
         finally:
             store.countries = old
 

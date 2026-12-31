@@ -24,6 +24,9 @@ const when = t => t == null ? '' : new Date(T0 + t * 1000).toISOString().slice(0
 const shortTime = iso => iso ? iso.slice(0, 19).replace('T', ' ') : '';
 const NAMES = D.country_names || {};
 const countryName = s => s.country || NAMES[s.cc] || s.cc || '';
+const countryFrom = s => s.country_from === 'ipinfo' ? 'from IPinfo Lite' : s.country_from === 'log' ? 'as the firewall logged it' : '';
+const IPINFO = D.ipinfo || null;   // the IPinfo Lite copy that filled in countries and network owners
+const ownerName = s => s.owner || s.asn || '';
 const BRAND = (document.querySelector('meta[name="application-name"]') || {}).content || 'Cyber Terrain Scout';
 // a destination opens its host in the network view when the Explorer has a card for it (also through destination NAT)
 const hostOf = k => { const ip = NAT[k] || DST[k]; return D.focus && D.focus[ip] ? ip : null; };
@@ -35,14 +38,14 @@ root.innerHTML = `<header class="sc-top"><div class="sc-title"><div class="t">${
   <label class="sc-limit" title="List outside addresses that touched more than this many hosts">More than <input id="sc-limit" type="number" min="${A.floor}" step="1" value="${A.min_hosts}" aria-label="Hosts touched, more than"> hosts</label>
   <div class="seg" role="group" aria-label="View"><button type="button" data-view="flat" title="Flat network view (2)">Flat</button><button type="button" data-view="3d" title="3D network view (3)">3D</button><button type="button" data-view="paths" title="Attack paths (P)">Attack paths</button><button type="button" data-view="timeline" title="Flows over time (I)">Timeline</button><button type="button" data-view="investigate" title="Investigate outward from one lead (N)">Investigate</button><button type="button" class="on" aria-current="true" title="Aggressive scanners (Esc to go back)">Scanners</button></div>
   <span class="sc-qwrap"><button type="button" id="sc-about-toggle" aria-controls="sc-about" aria-expanded="false" aria-label="What am I looking at?" title="What am I looking at? (?)">?</button></span></header>
-<p id="sc-about" hidden>Outside addresses that touched more than the set number of <b>distinct hosts</b> in the firewall and sensor logs, whatever the outcome. The <b>map</b> shades each country by how many of these addresses the firewall placed there (Palo Alto Source Country); click a country to list only its addresses. The <b>summary</b> is worst first: most hosts touched, then most connections let through. Click an address to see its <b>connections</b> below, in time order; click a column heading to sort by it. A destination underlined is one of the Explorer's hosts: click it to open that host. Times are UTC.</p>
+<p id="sc-about" hidden>Outside addresses that touched more than the set number of <b>distinct hosts</b> in the firewall and sensor logs, whatever the outcome. The <b>map</b> shades each country by how many of these addresses are there: the country the firewall logged (Palo Alto Source Country), else IPinfo Lite's. <b>Network</b> is the network that owns the address (IPinfo Lite). Click a country to list only its addresses. The <b>summary</b> is worst first: most hosts touched, then most connections let through. Click an address to see its <b>connections</b> below, in time order; click a column heading to sort by it. A destination underlined is one of the Explorer's hosts: click it to open that host. Times are UTC.</p>
 <div class="sc-body" id="sc-body">
   <section class="sc-mapwrap" aria-label="Source addresses by country"><div class="sc-h"><h3>Source addresses by country</h3><span class="hint" id="sc-mapnote"></span></div>
     <div class="sc-map"><svg id="sc-map" role="img" aria-label="World map shaded by scanner source addresses per country"></svg><div id="sc-tip" role="tooltip" hidden></div></div>
     <div class="sc-legend" id="sc-legend"></div></section>
   <section class="sc-countries" aria-label="Countries"><div class="sc-h"><h3>Countries</h3></div><ol id="sc-clist"></ol></section>
   <section class="sc-sum" aria-label="Summary"><div class="sc-h"><h3>Summary</h3><span class="sc-chips" id="sc-chips"></span><button type="button" class="sc-csv" id="sc-sum-csv" title="Download the rows shown as CSV">Export CSV</button></div>
-    <div class="sc-tablewrap"><table id="sc-sum"></table></div></section>
+    <div class="sc-tablewrap"><table id="sc-sum"></table></div>${IPINFO ? `<p class="hint sc-credit">Countries the logs lacked and network owners: <a href="${esc(IPINFO.url)}" target="_blank" rel="noopener noreferrer">${esc(IPINFO.credit)}</a> (IPinfo Lite${IPINFO.date ? ', data of ' + esc(IPINFO.date) : ''}).</p>` : ''}</section>
   <section class="sc-con" id="sc-con" aria-label="Connections"><div class="sc-h"><h3 id="sc-con-title">Connections</h3>
     <div class="seg sc-act" role="group" aria-label="Allowed or blocked"><button type="button" data-a="all" class="on">All</button><button type="button" data-a="allowed">Allowed</button><button type="button" data-a="blocked">Blocked</button></div>
     <input id="sc-q" type="search" placeholder="Filter by destination or port" aria-label="Filter connections by destination address or port" autocomplete="off">
@@ -57,7 +60,7 @@ const inCountry = s => !state.country || s.cc === state.country;
 function rowsShown() {
   const out = listed().filter(inCountry);
   const k = state.sort.key, d = state.sort.dir;
-  const val = s => k === 'country' ? countryName(s) : k === 'ip' ? s.ip : k === 'first' || k === 'last' ? s[k] : s[k];
+  const val = s => k === 'country' ? countryName(s) : k === 'owner' ? ownerName(s).toLowerCase() : k === 'ip' ? s.ip : k === 'first' || k === 'last' ? s[k] : s[k];
   if (k !== 'worst') out.sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * d || a.ip.localeCompare(b.ip); });
   return out;
 }
@@ -99,8 +102,8 @@ function drawMap() {
   const counts = new Map();
   listed().forEach(s => { if (s.cc) counts.set(s.cc, (counts.get(s.cc) || 0) + 1); });
   const noCountry = listed().filter(s => !s.cc).length;
-  $('sc-mapnote').textContent = !SH ? 'No country in the logs: the map needs Palo Alto logs with Source Country.' :
-    noCountry ? `${num(noCountry)} address${noCountry === 1 ? '' : 'es'} with no country logged ${noCountry === 1 ? 'is' : 'are'} not on the map.` : '';
+  $('sc-mapnote').textContent = !SH ? 'No country for these addresses: the map needs Palo Alto logs with Source Country, or IPinfo Lite.' :
+    noCountry ? `${num(noCountry)} address${noCountry === 1 ? '' : 'es'} with no known country ${noCountry === 1 ? 'is' : 'are'} not on the map.` : '';
   const max = Math.max(1, ...counts.values());
   const LIGHT = html.dataset.theme === 'light';
   if (!SH) { svg.closest('.sc-mapwrap').classList.add('empty'); $('sc-legend').innerHTML = ''; return; }
@@ -149,7 +152,7 @@ function pickCountry(cc) {
 }
 
 // ---------------------------------------------------------------- the summary table
-const SUM_COLS = [['ip', 'Source address'], ['country', 'Country'], ['hosts', 'Hosts touched', 1], ['ports', 'Ports tried', 1], ['connections', 'Connections', 1],
+const SUM_COLS = [['ip', 'Source address'], ['country', 'Country'], ['owner', 'Network'], ['hosts', 'Hosts touched', 1], ['ports', 'Ports tried', 1], ['connections', 'Connections', 1],
   ['allowed', 'Allowed', 1], ['blocked', 'Blocked', 1], ['first', 'First seen (UTC)'], ['last', 'Last seen (UTC)']];
 function sortMark(sort, key) { return sort.key === key ? (sort.dir > 0 ? ' ▲' : ' ▼') : ''; }
 function drawSummary() {
@@ -159,7 +162,8 @@ function drawSummary() {
     const k = S.indexOf(s), pct = s.connections ? Math.round(100 * s.allowed / s.connections) : 0;
     const ports = s.top_ports.join(', ') + (s.ports > s.top_ports.length ? ', …' : '');
     return `<tr data-k="${k}" class="${state.pick === k ? 'on' : ''}${s.allowed ? ' let' : ''}" tabindex="0" title="Show the connections of ${esc(s.ip)}">
-      <td class="mono">${esc(s.ip)}</td><td>${s.cc ? `<span class="cc">${esc(s.cc)}</span> ` : ''}${esc(countryName(s))}</td><td class="n">${num(s.hosts)}</td>
+      <td class="mono">${esc(s.ip)}</td><td title="${esc(countryFrom(s))}">${s.cc ? `<span class="cc">${esc(s.cc)}</span> ` : ''}${esc(countryName(s))}</td>
+      <td title="${esc([s.asn, s.owner, s.domain].filter(Boolean).join(' · '))}">${esc(ownerName(s))}${s.asn && s.owner ? ` <span class="dim">${esc(s.asn)}</span>` : ''}</td><td class="n">${num(s.hosts)}</td>
       <td class="n" title="${esc(s.top_ports.join(', '))}">${num(s.ports)} <span class="dim">${esc(ports)}</span></td><td class="n">${num(s.connections)}</td>
       <td class="n${s.allowed ? ' warn' : ''}">${num(s.allowed)} <span class="dim">${pct}%${s.answered ? ` · ${num(s.answered)} answered` : ''}</span></td><td class="n">${num(s.blocked)}</td>
       <td class="mono">${esc(shortTime(s.first))}</td><td class="mono">${esc(shortTime(s.last))}</td></tr>`;
@@ -231,11 +235,11 @@ function download(name, lines) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
-$('sc-sum-csv').onclick = () => download(`aggressive_scanners_over_${state.limit}_hosts.csv`, [['source_ip', 'country_code', 'country', 'hosts_touched', 'ports_tried', 'top_ports', 'connections', 'allowed', 'allowed_answered', 'blocked', 'bytes_sent', 'bytes_received', 'first_seen_utc', 'last_seen_utc']]
-  .concat(rowsShown().map(s => [s.ip, s.cc, countryName(s), s.hosts, s.ports, s.top_ports.join(' '), s.connections, s.allowed, s.answered, s.blocked, s.bytes_out, s.bytes_in, s.first, s.last])));
+$('sc-sum-csv').onclick = () => download(`aggressive_scanners_over_${state.limit}_hosts.csv`, [['source_ip', 'country_code', 'country', 'country_from', 'asn', 'network_owner', 'network_domain', 'hosts_touched', 'ports_tried', 'top_ports', 'connections', 'allowed', 'allowed_answered', 'blocked', 'bytes_sent', 'bytes_received', 'first_seen_utc', 'last_seen_utc']]
+  .concat(rowsShown().map(s => [s.ip, s.cc, countryName(s), s.country_from || '', s.asn || '', s.owner || '', s.domain || '', s.hosts, s.ports, s.top_ports.join(' '), s.connections, s.allowed, s.answered, s.blocked, s.bytes_out, s.bytes_in, s.first, s.last])));
 $('sc-con-csv').onclick = () => download(`aggressive_scanner_connections${state.pick != null ? '_' + S[state.pick].ip.replace(/[:.]/g, '-') : '_over_' + state.limit + '_hosts'}.csv`,
-  [['time_utc', 'source_ip', 'country_code', 'destination_ip', 'destination_port', 'protocol', 'action', 'bytes_sent', 'bytes_received', 'log_source']]
-  .concat(connShown().map(r => [r[0] == null ? '' : when(r[0]).replace(' ', 'T') + 'Z', S[r[1]].ip, S[r[1]].cc, DST[r[2]], r[3] ?? '', r[4], ACT[r[5]], r[6] ?? '', r[7] ?? '', LOGS[r[8]] || ''])));
+  [['time_utc', 'source_ip', 'country_code', 'asn', 'destination_ip', 'destination_port', 'protocol', 'action', 'bytes_sent', 'bytes_received', 'log_source']]
+  .concat(connShown().map(r => [r[0] == null ? '' : when(r[0]).replace(' ', 'T') + 'Z', S[r[1]].ip, S[r[1]].cc, S[r[1]].asn || '', DST[r[2]], r[3] ?? '', r[4], ACT[r[5]], r[6] ?? '', r[7] ?? '', LOGS[r[8]] || ''])));
 
 // ---------------------------------------------------------------- page
 function render() {

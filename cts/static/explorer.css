@@ -178,6 +178,7 @@ body:not(.gl3d) #viewctl,body.focused #viewctl{display:none}
 /* the firewall's country for an outside address: a two-letter code beside it, the name in details */
 .cc{display:inline-block;margin-left:6px;padding:0 4px;border:1px solid var(--muted);border-radius:3px;color:var(--muted);font:600 9.5px var(--mono);vertical-align:1px;letter-spacing:.04em}
 .country{color:var(--muted)}p.country{margin:6px 0 0;font-size:12px}
+.ipinfo-src{font-size:11px;opacity:.85}.ipinfo-src a{color:inherit}
 .net-line.cloud{color:#e4ecfa}
 .railtop:has(#net-filter:not([hidden])){flex-wrap:wrap}
 /* host list grouped by subnet */

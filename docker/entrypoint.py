@@ -16,7 +16,7 @@ import sys
 
 RUNS = "/runs"
 CTS_COMMANDS = {"analyze", "explore", "serve", "samples", "brief", "ask", "article-briefs", "compare",
-                     "compare-sample", "analyze-sites", "filebeat-to-zeek", "mappings", "-h", "--help"}
+                     "compare-sample", "analyze-sites", "filebeat-to-zeek", "mappings", "ipinfo", "-h", "--help"}
 
 
 def drop_privileges():

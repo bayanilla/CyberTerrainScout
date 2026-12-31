@@ -443,8 +443,9 @@ it is set.
 ## Privacy and outbound network use
 
 **A local interface does not make every feature offline.** Cyber Terrain Scout never contacts the hosts,
-IPs or domains in your data: there are no DNS, reverse-DNS, WHOIS or geolocation lookups, no CVE
-feed downloads and no update checks. Zeek reads captures offline, and DuckDB's on-demand extension
+IPs or domains in your data: there are no DNS, reverse-DNS, WHOIS or online geolocation lookups, no CVE
+feed downloads and no update checks. Country and network owner come from the firewall's logs and a
+local IPinfo Lite file ([docs/IPINFO.md](docs/IPINFO.md)); no address leaves the computer. Zeek reads captures offline, and DuckDB's on-demand extension
 downloads are turned off. The only outbound connections are:
 
 | Feature | When | What is sent | Stopped by `CTS_OFFLINE=1` |
@@ -453,12 +454,13 @@ downloads are turned off. The only outbound connections are:
 | Cloudflare Radar | Only with `CLOUDFLARE_RADAR_API_TOKEN` set, and only when you click **Check Cloudflare Radar** | The one IP or domain you selected, to `api.cloudflare.com` | No |
 | Security Assistant | Only after you choose a non-offline provider | Correlated results, including IPs and hostnames unless redacted | No |
 | Article briefs | Only when you click **Generate article briefs with OpenAI** | Each article page is fetched and its text sent to OpenAI | No |
+| IPinfo Lite update | Only with your own `IPINFO_TOKEN` set (then once a day while the server runs, or when you click **Update now**), or when you run `cts ipinfo update` | Your token, to `ipinfo.io`, to download the database file. No addresses from your data | **Yes** (the daily update) |
 
-`CTS_OFFLINE=1` therefore turns off article previews only. On an air-gapped system, also
+`CTS_OFFLINE=1` therefore turns off article previews and the daily IPinfo Lite update only. On an air-gapped system, also
 leave the Radar token unset and keep the Security Assistant on the built-in offline provider (or
 a model on your own network via `local`). Docker's `.env.example` defaults to `CTS_OFFLINE=0`.
 
-API keys and the Radar token are held in server memory or the environment; they are never written
+API keys, the Radar token and the IPinfo token are held in server memory or the environment; they are never written
 to reports, logs or the browser page. The theme choice is stored in the browser. Exports remain
 wherever you save them and are not encrypted by Cyber Terrain Scout.
 
