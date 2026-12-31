@@ -197,6 +197,14 @@ def check(page_path: Path, browser, shots: Path) -> list[str]:
                             f"{s['misplaced']} with no position")
         page.evaluate("VFInvestigate.close()")
 
+    if page.evaluate("!!window.VFScanners && !document.getElementById('btn-scanners').hidden"):
+        page.click("#btn-scanners")
+        step("scanners")
+        s = page.evaluate("VFScanners.stats()")
+        if not s["sources"] or not page.evaluate("document.querySelectorAll('#sc-sum tbody tr[data-k]').length") and s["listed"]:
+            problems.append(f"scanners: {s['sources']} addresses in the data, {s['listed']} above the limit, none in the summary")
+        page.evaluate("VFScanners.close()")
+
     page.evaluate("VFExplorer.set3d(true)")
     step("back-to-3d")
     page.close()

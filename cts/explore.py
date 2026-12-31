@@ -566,6 +566,17 @@ def build(res: dict, ds, cfg: Config | None = None, cap: int | None | str = "set
     if geo:
         data["geo"] = {ip: key for ip, (key, _) in sorted(geo.items())}
         data["country_names"] = dict(sorted(set(geo.values())))
+    # Scanners view: outside addresses that touched more than the run's limit of hosts (aggressive.py)
+    from . import aggressive
+    agg = aggressive.page_data(store, ext, geo, int(res["config"].get("aggressive_min_hosts")
+                                                     or aggressive.DEFAULT_MIN_HOSTS))
+    if agg is not None:
+        # a destination logged under its public address opens the host it is translated to
+        public = {pub: host for host, pubs in published.items() for pub in pubs}
+        agg["nat"] = {k: public[ip] for k, ip in enumerate(agg["dst"]) if ip in public}
+        if any(s["cc"] for s in agg["sources"]):
+            agg["shapes"] = country_shapes()
+        data["aggressive"] = agg
     if res.get("cloud"):
         from .cloudtrail import explorer as cloud_explorer
         cloud_explorer(data, res["cloud"])          # the AWS account node, host cards, CloudTrail-only view
@@ -1129,7 +1140,7 @@ def write_html(fh, data: dict, ioc_drawer: list | None = None) -> None:
                      if name else "")
     fh.write(HTML_OPEN + "<head><meta charset=\"utf-8\">" + FILE_CSP +
              "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-             f"<title>{escape(name) + ' · ' if name else ''}{EXPLORER_NAME} · {escape(brand.name)}</title><meta name=\"application-name\" content=\"{escape(brand.name)}\"><link rel=\"icon\" href=\"{icon_data_uri()}\"><style>" + _read("analyst_chat.css") + _read("explorer.css") + _read("attackpaths.css") + _read("timeline3d.css") + _read("timeline2d.css") + _read("investigate.css") + explorer_background_css() + ioc_archive.CSS + "</style></head><body>"
+             f"<title>{escape(name) + ' · ' if name else ''}{EXPLORER_NAME} · {escape(brand.name)}</title><meta name=\"application-name\" content=\"{escape(brand.name)}\"><link rel=\"icon\" href=\"{icon_data_uri()}\"><style>" + _read("analyst_chat.css") + _read("explorer.css") + _read("attackpaths.css") + _read("timeline3d.css") + _read("timeline2d.css") + _read("investigate.css") + _read("scanners.css") + explorer_background_css() + ioc_archive.CSS + "</style></head><body>"
              + _read("explorer.html").replace("<!--BRAND-->", brand_markup, 1).replace("<!--REPORT-->", report_markup, 1))
     core, pieces = _split(data)
     fh.write(DATA_TAG)
@@ -1148,6 +1159,13 @@ def write_html(fh, data: dict, ioc_drawer: list | None = None) -> None:
              + "<script>" + _read("timeline2d.js") + "</script>"   # defines the flat layout; timeline3d.js starts it
              + "<script>" + _read("timeline3d.js") + "</script>"
              + "<script>" + _read("investigate.js") + "</script>"
+             + "<script>" + _read("scanners.js") + "</script>"
              + "<script>" + _read("analyst_chat.js") + "</script>"
              + ioc_archive.drawer_html(data["ioc_matches"] if ioc_drawer is None else ioc_drawer,
                                       data.get("article_briefs")) + "</body></html>\n")
+
+
+def country_shapes() -> dict:
+    """Country outlines for the Scanners view's heat map (static/world_countries.json, Natural Earth
+    1:110m, public domain; built by scripts/build_country_shapes.py)."""
+    return json.loads(_read("world_countries.json"))

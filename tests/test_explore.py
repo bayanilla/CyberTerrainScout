@@ -102,9 +102,9 @@ class ExploreTests(unittest.TestCase):
         self.assertIn("new DecompressionStream('gzip')", page)
         self.assertNotIn("fflate", page)
         starts = [page.index("window.vfWhenReady = ")] + [page.index(f"window.{name} = ") for name in
-                                                          ("VFExplorer", "VFPaths", "VFTimeline", "VFInvestigate")]
+                                                          ("VFExplorer", "VFPaths", "VFTimeline", "VFInvestigate", "VFScanners")]
         self.assertEqual(starts, sorted(starts))
-        self.assertEqual(page.count("vfWhenReady(function (D) {   // starts once"), 4)
+        self.assertEqual(page.count("vfWhenReady(function (D) {   // starts once"), 5)
         self.assertNotIn("window.VF_DATA;", page)    # no view reads the data before it is unpacked
 
     def test_ioc_host_hints_count_distinct_matches(self):

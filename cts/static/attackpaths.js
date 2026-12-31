@@ -155,7 +155,7 @@ const cutBy = c => c.hops.find(ip => state.cut.has(ip));
 root.innerHTML = `<div class="ap-app">
   <header class="ap-top">${BRAND_LOGO.startsWith('data:image/') ? `<img class="ap-logo${BRAND_SMALL ? ' logo-small' : ''}" src="${esc(BRAND_LOGO)}" alt="" aria-hidden="true">` : ''}<div class="ap-brand"><b>Attack <em>paths</em></b><span>${esc(BRAND)} · most likely ways in</span></div>
     <div class="ap-kpis" id="ap-kpis"></div>
-    <div class="ap-seg" role="group" aria-label="View"><button type="button" data-view="flat" title="Flat network view (2)">Flat</button><button type="button" data-view="3d" title="3D network view (3)">3D</button><button type="button" class="on" aria-current="true" title="Attack paths (Esc to go back)">Attack paths</button><button type="button" data-view="timeline" title="Flows over time (I)" hidden>Timeline</button><button type="button" data-view="investigate" title="Investigate outward from one lead (N)" hidden>Investigate</button></div><span class="ap-qwrap"><button type="button" class="ap-qbtn" id="ap-about-toggle" aria-controls="ap-about" aria-expanded="false" aria-label="What am I looking at?" title="What am I looking at? (?)">?</button></span></header>
+    <div class="ap-seg" role="group" aria-label="View"><button type="button" data-view="flat" title="Flat network view (2)">Flat</button><button type="button" data-view="3d" title="3D network view (3)">3D</button><button type="button" class="on" aria-current="true" title="Attack paths (Esc to go back)">Attack paths</button><button type="button" data-view="timeline" title="Flows over time (I)" hidden>Timeline</button><button type="button" data-view="investigate" title="Investigate outward from one lead (N)" hidden>Investigate</button><button type="button" data-view="scanners" title="Aggressive scanners (S)" hidden>Scanners</button></div><span class="ap-qwrap"><button type="button" class="ap-qbtn" id="ap-about-toggle" aria-controls="ap-about" aria-expanded="false" aria-label="What am I looking at?" title="What am I looking at? (?)">?</button></span></header>
   <div class="ap-brief" id="ap-brief"></div>
   <main class="ap-main">
     <section class="ap-col ap-lines"><h3>Most likely ways in</h3><div id="ap-lines"></div></section>
@@ -477,6 +477,7 @@ function render() { header(); renderLines(); renderMap(); renderDetail(); render
 function open() {
   if (window.VFTimeline) window.VFTimeline.close();
   if (window.VFInvestigate) window.VFInvestigate.close();
+  if (window.VFScanners) window.VFScanners.close();
   state.open = true; root.hidden = false; openBtn.setAttribute('aria-expanded', 'true');
   render(); setAbout(true);
   if (!/[?&#]paths\b/.test(location.hash)) history.replaceState(null, '', '#paths');
@@ -487,7 +488,7 @@ function close() {
   if (/[?&#]paths\b/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
   if (window.VFExplorer) window.VFExplorer.markSeg();
 }
-function showView(v) { close(); if (v === 'timeline') { if (window.VFTimeline) window.VFTimeline.open(); } else if (v === 'investigate') { if (window.VFInvestigate) window.VFInvestigate.open(); } else if (window.VFExplorer) window.VFExplorer.set3d(v === '3d'); }
+function showView(v) { close(); if (v === 'timeline') { if (window.VFTimeline) window.VFTimeline.open(); } else if (v === 'investigate') { if (window.VFInvestigate) window.VFInvestigate.open(); } else if (v === 'scanners') { if (window.VFScanners) window.VFScanners.open(); } else if (window.VFExplorer) window.VFExplorer.set3d(v === '3d'); }
 function openInExplorer(ip) { close(); if (window.VFExplorer) window.VFExplorer.focus(ip); }
 openBtn.onclick = () => { if (!state.open) open(); };
 root.querySelectorAll('.ap-seg [data-view]').forEach(b => { b.onclick = () => showView(b.dataset.view); if (b.dataset.view === '3d' && !(window.VFExplorer && window.VFExplorer.can3d)) b.hidden = true; });

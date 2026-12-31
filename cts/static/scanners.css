@@ -1,0 +1,69 @@
+/* Scanners view (scanners.js): full-page layer above the network view, scrolls as one page */
+#scanners-view{position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--fg);overflow:auto}
+#scanners-view[hidden]{display:none}
+#scanners-view .sc-top{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;padding:10px 18px;min-height:56px;background:var(--bg);border-bottom:1px solid var(--line)}
+#scanners-view .sc-title{margin-right:auto;min-width:0}
+#scanners-view .sc-title .t{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
+#scanners-view .sc-title .s{font-size:12px;color:var(--muted);margin-top:2px;font-family:var(--mono)}
+#scanners-view .sc-limit{font-size:12.5px;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:6px}
+#scanners-view .sc-limit input{width:70px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--glass);color:var(--fg);font:600 13px var(--mono)}
+#scanners-view .sc-qwrap{position:relative}
+#sc-about-toggle{width:34px;padding:6px 0;font-weight:700;color:var(--cyan)}
+#sc-about-toggle[aria-expanded="true"]{border-color:var(--cyan)}
+#sc-about{margin:12px 18px 0;padding:10px 13px;max-width:900px;background:var(--glass);border:1px solid var(--line);border-radius:10px;font-size:12.5px;color:var(--muted);line-height:1.55}
+#sc-about[hidden]{display:none}#sc-about b{color:var(--fg);font-weight:600}
+#scanners-view .sc-body{display:grid;grid-template-columns:minmax(0,3fr) minmax(220px,1fr);gap:16px;padding:16px 18px 40px}
+#scanners-view .sc-sum,#scanners-view .sc-con{grid-column:1 / -1;min-width:0}
+#scanners-view section{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+#scanners-view .sc-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+#scanners-view h3{margin:0;font-size:11.5px;letter-spacing:.08em;font-weight:600;color:var(--muted);text-transform:uppercase}
+#scanners-view .sc-con h3{color:var(--fg);text-transform:none;letter-spacing:0;font-size:13px}
+#scanners-view .hint,#scanners-view .dim{color:var(--muted);font-size:12px}
+#scanners-view .sc-con .hint{margin:0 0 8px}
+#scanners-view .sc-csv{margin-left:auto;padding:4px 10px;font-size:12px}
+#scanners-view .sc-map{position:relative}
+#sc-map{display:block;width:100%;height:auto;max-height:46vh}
+#sc-map .hit{cursor:pointer}#sc-map .hit:hover{stroke:var(--fg);stroke-width:1}
+#sc-map .picked{stroke:var(--fg);stroke-width:1.6}
+#scanners-view .sc-mapwrap.empty .sc-map{display:none}
+#sc-tip{position:absolute;z-index:2;pointer-events:none;min-width:120px;padding:6px 9px;font-size:12px;background:var(--panel,#0a1220);border:1px solid var(--line);border-radius:6px;color:var(--fg);box-shadow:0 4px 12px rgba(0,0,0,.35)}
+#sc-tip[hidden]{display:none}
+#scanners-view .sc-legend{display:flex;align-items:center;gap:8px;margin-top:6px;font:11.5px var(--mono);color:var(--muted)}
+#scanners-view .sc-legend i{display:inline-block;width:140px;height:9px;border-radius:2px}
+#sc-clist{list-style:none;margin:0;padding:0;max-height:46vh;overflow:auto}
+#sc-clist li{margin:0 0 2px}
+#sc-clist button,#sc-clist li.none{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:5px 8px;background:transparent;border:1px solid transparent;border-radius:6px;color:var(--fg);font-size:13px;cursor:pointer}
+#sc-clist li.none{cursor:default;color:var(--muted);font-size:12px}
+#sc-clist button:hover{border-color:var(--line)}#sc-clist button.on{border-color:var(--cyan);background:rgba(46,230,214,.08)}
+#sc-clist .cc,#scanners-view td .cc{font:700 11px var(--mono);color:var(--muted);min-width:20px}
+#sc-clist .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sc-clist .ct{font:600 12px var(--mono)}
+#scanners-view .sc-tablewrap{overflow:auto;max-height:62vh}
+#scanners-view table{width:100%;border-collapse:collapse;font-size:12.5px}
+#scanners-view th{position:sticky;top:0;z-index:1;background:var(--bg);text-align:left;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line);padding:0;white-space:nowrap}
+#scanners-view th button{display:block;width:100%;text-align:inherit;padding:6px 8px;background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+#scanners-view th button:hover{color:var(--fg)}
+#scanners-view th[aria-sort="ascending"],#scanners-view th[aria-sort="descending"]{color:var(--fg)}
+#scanners-view td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}
+#scanners-view th.n,#scanners-view td.n{text-align:right}
+#scanners-view td.mono,#scanners-view .mono{font-family:var(--mono)}
+#scanners-view td .dim{font-size:11px}
+#sc-sum tbody tr{cursor:pointer}
+#sc-sum tbody tr:hover,#sc-sum tbody tr:focus-visible{background:var(--hover,rgba(120,170,255,.06));outline:none}
+#sc-sum tbody tr.on{background:var(--sel,rgba(46,230,214,.1));box-shadow:inset 3px 0 0 var(--cyan)}
+#scanners-view td.warn{color:#ff8a3d;font-weight:600}
+#sc-conn tr.let td:first-child{box-shadow:inset 3px 0 0 #ff8a3d}
+#scanners-view .act{display:inline-block;padding:0 6px;border-radius:3px;font:600 11px var(--mono);border:1px solid var(--line);color:var(--muted)}
+#scanners-view .act.allowed{color:#ff8a3d;border-color:rgba(255,138,61,.55)}
+#scanners-view .link{padding:0;background:none;border:0;color:var(--cyan);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-size:inherit}
+#scanners-view .chip{padding:2px 9px;font-size:12px;border-radius:999px}
+#scanners-view .sc-chips{display:flex;gap:6px}
+#scanners-view .sc-act button[aria-pressed="false"]{opacity:.8}
+#sc-q{min-width:220px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--glass);color:var(--fg);font-size:12.5px}
+#scanners-view #sc-more-wrap{margin:10px 0 0}
+[data-calm] #scanners-view section{border-radius:var(--r);background:var(--panel)}
+[data-calm] #scanners-view .sc-top{background:var(--bar)}
+[data-calm] #scanners-view th{background:var(--panel)}
+[data-theme="light"] #scanners-view td.warn,[data-theme="light"] #scanners-view .act.allowed{color:#c2570c}
+[data-theme="light"] #sc-conn tr.let td:first-child{box-shadow:inset 3px 0 0 #c2570c}
+@media(max-width:900px){#scanners-view .sc-body{grid-template-columns:1fr}#scanners-view .sc-top{flex-wrap:wrap}}

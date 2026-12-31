@@ -858,6 +858,13 @@ def write_all(res: dict, ds, outdir: str, copies: bool = True) -> dict[str, str]
     if contacts and os.path.exists(contacts):
         paths["normalized/explorer_contacts.parquet"] = contacts
 
+    # aggressive scanners: the summary and every connection of the outside addresses above the limit
+    from . import aggressive
+    outside = aggressive.outside_of(res["config"]["internal_nets"])
+    store = ds.flow_store()
+    paths.update(aggressive.write_csv(store, outside, store.countries(outside), outdir,
+                                      int(res["config"].get("aggressive_min_hosts") or aggressive.DEFAULT_MIN_HOSTS)))
+
     if copies:
         p = os.path.join(outdir, "normalized", "flows.parquet")
         ds.flow_store().export_flows_parquet(p)

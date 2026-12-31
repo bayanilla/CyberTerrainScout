@@ -5,6 +5,10 @@ The Olive Drab map at `cts/static/world_map.svg` is derived from
 Natural Earth [places its vector map data in the public domain](https://www.naturalearthdata.com/about/terms-of-use/).
 The build script is `scripts/build_world_map.py`.
 
+The country outlines of the Explorer's Scanners heat map at `cts/static/world_countries.json` are derived
+from Natural Earth 1:110m Admin 0 countries and 1:50m tiny countries (public domain, same source and terms),
+built by `scripts/build_country_shapes.py`.
+
 The Múcaro browser tab icon at `cts/static/mucaro-icon.svg`, the article
 brief prompt at `cts/mucaro_article_prompt.txt`, and the structured output
 schema at `cts/mucaro_article_schema.json` come from
