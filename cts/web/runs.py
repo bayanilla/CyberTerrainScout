@@ -245,6 +245,8 @@ def index(req, run_id: str, run_dir: str):
              ("Technical report", "technical_report.html"),
              (("Vulnerability findings (CSV; unavailable)" if telemetry_only else "Correlated findings (CSV)"), "correlated_findings.csv"),
              ("Full results (JSON)", "results.json"),
+             ("Aggressive scanners: summary (CSV)", "aggressive_scanners.csv"),
+             ("Aggressive scanners: every connection (CSV)", "aggressive_scanner_connections.csv"),
              ("Normalized flows (CSV)", "normalized/flows.csv"),
              (("Normalized findings (CSV; unavailable)" if telemetry_only else "Normalized findings (CSV)"), "normalized/findings.csv"),
              ("IPS/IDS alerts (CSV)", "normalized/threats.csv"),

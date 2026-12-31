@@ -224,6 +224,7 @@ def _run(ds, archive_paths, outdir, cfg, article_previews, article_preview_cache
     if admin:
         res["f5_admin"] = f5admin.public(admin)
     res["config"]["normalized_copies"] = cfg.normalized_copies
+    res["config"]["aggressive_min_hosts"] = max(1, int(cfg.aggressive_min_hosts or 50))
     tell({"stage": "report"})
     paths = write_all(res, ds, outdir, copies=cfg.normalized_copies)
     paths.update(f5admin.write_table(admin, outdir))      # small: written even without the full copies

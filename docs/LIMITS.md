@@ -37,6 +37,7 @@ Numeric bounds in one place. Each row names where the value is set; change it th
 | Attack paths | 9 | ranked lines | `cts/static/attackpaths.js` |
 | Timeline | 20,000 | flows drawn; 200 alerts, 400 indicator lookups | `cts/explore.py` |
 | Explainer note | 15 s | the **?** note opens by itself when a view opens | `cts/static/explorer.js` |
+| Aggressive scanners | 50 / 10 / 2,000 / 200,000 / 25,000 | hosts touched to be listed (`--aggressive-min-hosts`) / lowest limit the Scanners view offers / addresses carried / connections carried in the page, all addresses / per address (the CSV files in the run folder have every connection) | `cts/aggressive.py` |
 | Scanner detection | 100 / 70% / 200 | address/port pairs tried / sessions failed / scanners listed | `cts/scanners.py` |
 | One-way sensor warning | 2% / 500 | sessions with any answer / minimum sessions | `cts/scanners.py` |
 | Packet-loss warning | 1% | Zeek's estimated capture loss | `cts/report.py` |

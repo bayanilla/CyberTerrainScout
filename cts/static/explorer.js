@@ -97,7 +97,7 @@ let t0 = performance.now();
 // click, key, pointer move, resize or view change (wake). It never draws while Attack paths, Timeline or
 // Investigate covers the whole page, and picks up again when that view closes.
 let running = false, busy = 0;
-const COVERS = ['attack-paths', 'timeline-view', 'investigate-view'].map($).filter(Boolean);
+const COVERS = ['attack-paths', 'timeline-view', 'investigate-view', 'scanners-view'].map($).filter(Boolean);
 const covered = () => COVERS.some(el => !el.hidden);
 function wake() {
   busy = Math.max(busy, 3);
@@ -2234,13 +2234,14 @@ let otherOpen = false;   // Attack paths, Timeline or Investigate was showing at
 function markSeg() {
   const ap = document.getElementById('attack-paths'), paths = !!ap && !ap.hidden;
   const tv = document.getElementById('timeline-view'), tl = !!tv && !tv.hidden;
-  const iv = document.getElementById('investigate-view'), inv = !!iv && !iv.hidden, other = paths || tl || inv;
+  const iv = document.getElementById('investigate-view'), inv = !!iv && !iv.hidden;
+  const sv = document.getElementById('scanners-view'), sc = !!sv && !sv.hidden, other = paths || tl || inv || sc;
   // leaving Attack paths / Timeline / Investigate back onto the 3D overview (Esc or its 3D button) restarts the Low spin
   if (otherOpen && !other && R3 && state.mode === 'overview') homeView();
   otherOpen = other;
   $('vw-flat').classList.toggle('on', !other && !R3); $('btn-3d').classList.toggle('on', !other && !!R3);
-  $('btn-paths').classList.toggle('on', paths); $('btn-timeline').classList.toggle('on', tl); $('btn-investigate').classList.toggle('on', inv);
-  for (const id of ['vw-flat', 'btn-3d', 'btn-paths', 'btn-timeline', 'btn-investigate']) $(id).setAttribute('aria-current', $(id).classList.contains('on') ? 'true' : 'false');
+  $('btn-paths').classList.toggle('on', paths); $('btn-timeline').classList.toggle('on', tl); $('btn-investigate').classList.toggle('on', inv); $('btn-scanners').classList.toggle('on', sc);
+  for (const id of ['vw-flat', 'btn-3d', 'btn-paths', 'btn-timeline', 'btn-investigate', 'btn-scanners']) $(id).setAttribute('aria-current', $(id).classList.contains('on') ? 'true' : 'false');
   placeViewctl(); updateAbout();
 }
 // "what am I looking at": the ? at the right end of the top buttons opens a short note, worded for the current view, centered under the picture.
@@ -2313,7 +2314,7 @@ addEventListener('resize', () => { if (!$('about').hidden) placeAbout(); });
 // re-place when a side panel opens or closes (host panel, Security Assistant drawer)
 { const mo = new MutationObserver(() => { if (!$('about').hidden) placeAbout(); });
   for (const el of [document.body, $('panel'), $('analyst-chat')]) if (el) mo.observe(el, { attributes: true, attributeFilter: ['class', 'hidden'] }); }
-const closePaths = () => { if (window.VFPaths) window.VFPaths.close(); if (window.VFTimeline) window.VFTimeline.close(); };
+const closePaths = () => { if (window.VFPaths) window.VFPaths.close(); if (window.VFTimeline) window.VFTimeline.close(); if (window.VFScanners) window.VFScanners.close(); };
 $('vw-flat').onclick = () => { closePaths(); set3d(false, true); };
 $('btn-3d').onclick = () => { closePaths(); set3d(true, true); };
 // the 3D camera controls sit in the lower right, just above the legend

@@ -61,7 +61,7 @@ const WINS = HRS > 72 ? [6, 12, 24] : HRS > 12 ? [2, 6, 12] : [0.5, 1, 3];
 let WIN = WINS[1];
 root.innerHTML = `<header class="tl-top">${BRAND_LOGO.startsWith('data:image/') ? `<img class="tl-logo${BRAND_SMALL ? ' logo-small' : ''}" src="${esc(BRAND_LOGO)}" alt="" aria-hidden="true">` : ''}<div class="tl-title"><div class="t">${esc(BRAND)} · Timeline</div><div class="s" id="tl-sub"></div></div>
   <div class="seg tl-mode" role="group" aria-label="Timeline layout"><button type="button" data-mode="flat" title="Hosts in rows on a straight time axis, with the event table (F)">Flat</button><button type="button" data-mode="3d" title="The 3D time tunnel (T)"${supported ? '' : ' hidden'}>3D tunnel</button></div>
-  <div class="seg" role="group" aria-label="View"><button type="button" data-view="flat" title="Flat network view (2)">Flat</button><button type="button" data-view="3d" title="3D network view (3)">3D</button><button type="button" data-view="paths" title="Attack paths (P)">Attack paths</button><button type="button" class="on" aria-current="true" title="Timeline (Esc to go back)">Timeline</button><button type="button" data-view="investigate" title="Investigate outward from one lead (N)" hidden>Investigate</button></div>
+  <div class="seg" role="group" aria-label="View"><button type="button" data-view="flat" title="Flat network view (2)">Flat</button><button type="button" data-view="3d" title="3D network view (3)">3D</button><button type="button" data-view="paths" title="Attack paths (P)">Attack paths</button><button type="button" class="on" aria-current="true" title="Timeline (Esc to go back)">Timeline</button><button type="button" data-view="investigate" title="Investigate outward from one lead (N)" hidden>Investigate</button><button type="button" data-view="scanners" title="Aggressive scanners (S)" hidden>Scanners</button></div>
   <span class="tl-qwrap"><button type="button" id="tl-about-toggle" aria-controls="tl-about" aria-expanded="false" aria-label="What am I looking at?" title="What am I looking at? (?)">?</button></span></header>
 <p id="tl-about" hidden></p><div id="tl2d" hidden></div><div id="tl3d"><canvas id="tl-canvas" aria-label="Flows over time"></canvas><div id="tl-labels"></div>
 <aside class="tl-side"><h3>Time window</h3><div class="tl-winbtns" role="group" aria-label="Window length">${WINS.map(w => `<button type="button" data-w="${w}">${w < 1 ? w * 60 + ' min' : w + ' h'}</button>`).join('')}</div>
@@ -434,6 +434,7 @@ root.querySelectorAll('.tl-mode [data-mode]').forEach(b => { b.onclick = () => s
 function open() {
   if (window.VFPaths) window.VFPaths.close();
   if (window.VFInvestigate) window.VFInvestigate.close();
+  if (window.VFScanners) window.VFScanners.close();
   isOpen = true; root.hidden = false; openBtn.setAttribute('aria-expanded', 'true'); syncViewButtons();
   showMode();
   if (!/[?&#]timeline\b/.test(location.hash)) history.replaceState(null, '', '#timeline');
@@ -445,7 +446,7 @@ function close() {
   if (/[?&#]timeline\b/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
   if (window.VFExplorer) window.VFExplorer.markSeg();
 }
-function showView(v) { close(); if (v === 'paths') { if (window.VFPaths) window.VFPaths.open(); } else if (v === 'investigate') { if (window.VFInvestigate) window.VFInvestigate.open(); } else if (window.VFExplorer) window.VFExplorer.set3d(v === '3d'); }
+function showView(v) { close(); if (v === 'paths') { if (window.VFPaths) window.VFPaths.open(); } else if (v === 'investigate') { if (window.VFInvestigate) window.VFInvestigate.open(); } else if (v === 'scanners') { if (window.VFScanners) window.VFScanners.open(); } else if (window.VFExplorer) window.VFExplorer.set3d(v === '3d'); }
 function openHost(ip) { close(); if (window.VFExplorer) window.VFExplorer.focus(ip); }
 openBtn.onclick = () => { if (!isOpen) open(); };
 root.querySelectorAll('.seg [data-view]').forEach(b => { b.onclick = () => showView(b.dataset.view);

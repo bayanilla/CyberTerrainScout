@@ -310,7 +310,7 @@ root.innerHTML = `<canvas id="iv-canvas" aria-label="Investigation graph"></canv
   <button type="button" id="iv-elabels" aria-pressed="true" title="Words on the arrows">Link labels</button>
   <button type="button" id="iv-remove" title="Remove the selected entity and what only it brought in (Delete)">Remove</button>
   <button type="button" id="iv-clear" title="Start over from the selected entity, or from the start">Clear</button>
-  <div class="seg" role="group" aria-label="View"><button type="button" data-view="flat" title="Flat network view (2)">Flat</button><button type="button" data-view="3d" title="3D network view (3)">3D</button><button type="button" data-view="paths" title="Attack paths (P)">Attack paths</button><button type="button" data-view="timeline" title="Flows over time (I)">Timeline</button><button type="button" class="on" aria-current="true" title="Investigate (Esc to go back)">Investigate</button></div>
+  <div class="seg" role="group" aria-label="View"><button type="button" data-view="flat" title="Flat network view (2)">Flat</button><button type="button" data-view="3d" title="3D network view (3)">3D</button><button type="button" data-view="paths" title="Attack paths (P)">Attack paths</button><button type="button" data-view="timeline" title="Flows over time (I)">Timeline</button><button type="button" class="on" aria-current="true" title="Investigate (Esc to go back)">Investigate</button><button type="button" data-view="scanners" title="Aggressive scanners (S)" hidden>Scanners</button></div>
   <span class="iv-qwrap"><button type="button" id="iv-about-toggle" aria-controls="iv-about" aria-expanded="false" aria-label="What am I looking at?" title="What am I looking at? (?)">?</button></span></header>
 <aside class="iv-palette"><h3>Entities</h3><div id="iv-types"></div>
   <p class="iv-hint"><b>Click</b> an entity for its details and pivots. <b>Double-click</b> runs its next pivot. Drag an entity to move it. <kbd>Del</kbd> removes it. Uncheck a pivot to take back what it added. Click a type above to hide it.</p></aside>
@@ -743,6 +743,7 @@ function open(id) {
   }
   if (window.VFPaths) window.VFPaths.close();
   if (window.VFTimeline) window.VFTimeline.close();
+  if (window.VFScanners) window.VFScanners.close();
   const want = id ? resolve(id) : null;
   isOpen = true; root.hidden = false; openBtn.setAttribute('aria-expanded', 'true');
   resize(); syncViewButtons();
@@ -763,6 +764,7 @@ function showView(v) {
   close();
   if (v === 'paths') { if (window.VFPaths) window.VFPaths.open(); }
   else if (v === 'timeline') { if (window.VFTimeline) window.VFTimeline.open(); }
+  else if (v === 'scanners') { if (window.VFScanners) window.VFScanners.open(); }
   else if (window.VFExplorer) window.VFExplorer.set3d(v === '3d');
 }
 openBtn.onclick = () => { if (!isOpen) open(); };

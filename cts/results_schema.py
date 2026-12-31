@@ -151,7 +151,8 @@ SCHEMA = {
     "description": f"Results format {RESULTS_SCHEMA_VERSION}. Extra keys are allowed; a listed key must have the type shown.",
     **obj({
         "schema_version": INT, "generated": STR,
-        "config": obj({"internal_nets": arr(STR), "hops": INT, "min_severity": STR, "normalized_copies": BOOL}),
+        "config": obj({"internal_nets": arr(STR), "hops": INT, "min_severity": STR, "normalized_copies": BOOL},
+                      {"aggressive_min_hosts": INT}),
         "inputs": arr(obj({"file": STR, "format": STR, "read": INT, "kept": INT, "dropped": counts(),
                            "notes": arr(STR)}, {"layout": LAYOUT})),
         "summary": SUMMARY, "coverage": COVERAGE, "hosts": arr(HOST), "findings": arr(FINDING),

@@ -50,6 +50,28 @@ The view switcher offers:
   opens to its right. Tree, Radial and
   Organic layouts; type a host, IP, CVE or domain at the top to start a new case. Pivots read only
   the report's own data; nothing is looked up online.
+- **Scanners** (the S key, or `explorer.html#scanners`; `#scanners=203.0.113.9` opens one address), the
+  aggressive scanners report: every outside address that touched more than 50 distinct hosts, whatever
+  the outcome, the way many SOCs keep it as a SIEM search. Shown only when at least one outside address
+  touched more than 10 hosts. Three parts:
+  - a **world heat map** shading each country by how many of the listed source addresses the firewall
+    placed there (Palo Alto Source Country), with the countries listed beside it. Countries too small for
+    the outlines are dots. Click a country to list only its addresses. Addresses with no country logged
+    are counted under the map; without Palo Alto country columns there is no map.
+  - the **summary**, one row per address, worst first (most hosts touched, then most connections let
+    through): country, hosts touched, ports tried (the busiest named), connections, allowed (and how many
+    were answered), blocked, first and last seen. Click a column heading to sort, a row to see its
+    connections.
+  - the **connections**, one row per session, in time order: time, source, country, destination, port,
+    protocol, action (allowed, blocked, or refused by the host), bytes sent and received. Sort by any
+    column heading (time, destination host, action...), show only allowed or blocked, or filter by a
+    destination or port. A destination that is one of the Explorer's hosts is a link that opens it; one
+    logged under its public address opens the host it is translated to.
+
+  The **More than N hosts** box changes the limit, down to 10, without analyzing again. Both tables
+  export as CSV with what is shown. The run folder also has `aggressive_scanners.csv` and
+  `aggressive_scanner_connections.csv` (every connection, not only the page's share) at the run's limit,
+  50 unless set with `--aggressive-min-hosts`.
 
 ## Pin to case
 

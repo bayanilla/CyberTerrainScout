@@ -17,6 +17,7 @@ def _cfg(a) -> Config:
                   dedup_skew_seconds=None if a.dedup_skew < 0 else a.dedup_skew,
                   network_map=getattr(a, "network_map", None),
                   known_scanners=getattr(a, "known_scanners", None),
+                  aggressive_min_hosts=getattr(a, "aggressive_min_hosts", 50),
                   normalized_copies=getattr(a, "normalized_copies", True),
                   ioc_text_sweep=getattr(a, "ioc_text_sweep", True),
                   ioc_lists=list(getattr(a, "ioc_archive", None) or []))
@@ -248,6 +249,9 @@ def main(argv=None) -> int:
         p.add_argument("--known-scanners", metavar="CSV",
                        help="list of scanners you expect (address,name per line), labelled 'expected' instead "
                             "of flagged; a known_scanners.csv inside an input folder is used automatically")
+        p.add_argument("--aggressive-min-hosts", type=int, default=50, metavar="N",
+                       help="aggressive scanners report: list outside addresses that touched more than N "
+                            "hosts (default 50; the Explorer's Scanners view can change it)")
         p.add_argument("--min-severity", type=int, default=1, choices=range(5),
                        help="lowest Nessus severity to score, 0=Info..4=Critical (default 1)")
         p.add_argument("--scan-window-days", type=float, default=7, metavar="DAYS",
