@@ -193,7 +193,9 @@ def build(res: dict, ds, cfg: Config | None = None, cap: int | None | str = "set
     telemetry_only = not res["summary"].get("vulnerability_data_available", True)
     store = ds.flow_store()
     published = store.published_as()
-    scanned = [h["host"] for h in res["hosts"]]
+    # hosts with a page: the scored (or, without a scan, observed) hosts, then those with telemetry leads only
+    scanned = list(dict.fromkeys([h["host"] for h in res["hosts"]]
+                                 + [lead["host"] for k in ("telemetry_leads", "network_leads") for lead in res.get(k) or []]))
 
     def ext(ip):
         try:

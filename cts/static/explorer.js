@@ -1052,10 +1052,7 @@ function drawNode(n, T) {
       ctx.strokeStyle = C('#2ee6d6'); ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(x, y, r + 6, 0, Math.PI * 2); ctx.stroke();
     }
-  } else if (!n.d.observed) {
-    ctx.fillStyle = HOLLOW || 'rgba(14,22,36,.9)'; ctx.strokeStyle = C('#8da2b5'); ctx.lineWidth = 1.5; ctx.setLineDash([2, 2]);
-    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
-  } else {
+  } else {   // hosts without a vulnerability rating are the same bubble in grey (SEV[''])
     const gr = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
     gr.addColorStop(0, C('#ffffff')); gr.addColorStop(0.25, n.color); gr.addColorStop(1, shade(n.color));
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
@@ -1307,7 +1304,7 @@ function draw3d(now, dt, k) {
     if (n.a < 0.01 || n.aws) return;
     const isSel = state.focus === n.id, hov = state.hover === n;
     let shape = 0, hollow = 0;
-    if (n.domain) shape = 3; else if (n.ext) { shape = 1; hollow = n.info.kind === 'blocked' ? 1 : 0; } else if (!n.d.observed) shape = 2;
+    if (n.domain) shape = 3; else if (n.ext) { shape = 1; hollow = n.info.kind === 'blocked' ? 1 : 0; }
     const glow = isSel ? 1.6 : hov ? 1.2 : n.ext ? 0.45 : n.d.observed ? 0.75 : 0.2;
     N.add(n.x, n.y, n.z, n.r, RGB(n.color), n.a, shape, hollow, glow, 2);
   });
@@ -2344,6 +2341,9 @@ $('vc-spin').onclick = () => { view.spin = !(view.spin && state.motion); if (vie
 markView();
 if (!state.motion) $('btn-motion').setAttribute('aria-pressed', 'false');
 
+const SEV_KEY = `<span><span class="sw" style="background:${SEV.Critical}"></span>Critical <span class="sw" style="background:${SEV.High}"></span>High ` +
+  `<span class="sw" style="background:${SEV.Medium}"></span>Medium <span class="sw" style="background:${SEV.Low}"></span>Low ` +
+  `<span class="sw" style="background:${SEV['']}"></span>No vulnerability rating</span>`;
 $('legend').innerHTML =
   `<span class="only3d m">Drag: rotate and tilt · right-drag or Shift-drag: pan · middle-drag: up/down · Q / E: rotate · T top · Y tilted · U low · R reset (low, turning)</span>` +
   `<span class="only3d">${telemetryOnly ? 'Pillar height: outside exposure' : 'Pillar height: risk score'}</span>` +
@@ -2360,7 +2360,7 @@ $('legend').innerHTML =
   `<span><i style="background:${RETURN}"></i>Host connected out</span>` +
   `<span><span class="sw" style="background:transparent;border:2px solid ${C('#2ee6d6')}"></span>Click outlined IP or domain indicator for report overview</span>` +
   (telemetryOnly ? '' : `<span><i style="background:${BAND.High}"></i><i style="background:${BAND.Medium};width:12px"></i><i style="background:${BAND.Low};width:12px"></i>Blast-radius likelihood high / medium / low</span>` +
-  `<span><span class="sw" style="background:${SEV.Critical}"></span>Critical <span class="sw" style="background:${SEV.High}"></span>High <span class="sw" style="background:${SEV.Medium}"></span>Medium <span class="sw" style="background:${SEV.Low}"></span>Low</span>`) +
+  SEV_KEY) +
   `<span class="cal">${telemetryOnly ? 'No vulnerability data; status unknown' : 'Leads and estimates, not confirmed compromise'}</span>`;
 
 // Restrained themes: a one-line key. Mouse and keyboard help lives in the "?" note and the button tooltips.
@@ -2373,7 +2373,7 @@ if (CALM) $('legend').innerHTML =
   `<span><i style="background:repeating-linear-gradient(90deg,${KIND.blocked} 0 5px,transparent 5px 9px)"></i>Blocked or failed</span>` +
   `<span><span class="sw" style="background:transparent;border:2px solid ${C('#2ee6d6')}"></span>Indicator match</span>` +
   (NETS.some(n => n.cloud) ? `<span><i style="background:repeating-linear-gradient(90deg,${CLOUD_COL} 0 6px,transparent 6px 9px)"></i>Cloud network</span>` : '') +
-  (telemetryOnly ? '' : `<span><span class="sw" style="background:${SEV.Critical}"></span>Critical <span class="sw" style="background:${SEV.High}"></span>High <span class="sw" style="background:${SEV.Medium}"></span>Medium <span class="sw" style="background:${SEV.Low}"></span>Low</span>`) +
+  (telemetryOnly ? '' : SEV_KEY) +
   `<span class="cal">${telemetryOnly ? 'No vulnerability data; status unknown' : 'Leads and estimates, not confirmed compromise'}</span>`;
 
 const c = D.counts, w = D.window;

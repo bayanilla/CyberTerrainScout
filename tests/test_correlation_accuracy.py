@@ -179,6 +179,22 @@ class CorrelationAccuracyRound2Tests(unittest.TestCase):
         a = explore.build(res, ds)["focus"]["10.70.0.17"]["attackers"][0]
         self.assertFalse(a["returned"])
 
+    def test_hosts_without_a_scored_finding_keep_their_telemetry_leads(self):
+        """With a scan, hosts the scan missed or found nothing on still get their alert and callback leads;
+        hosts with a scored finding carry theirs on the findings instead."""
+        alert = ('{"ts":%d,"note":"Sig","msg":"Probe","src":"10.80.0.21","dst":"10.80.0.22","p":445,'
+                 '"actions":["Notice::ACTION_LOG"]}\n' % SCAN)
+        clean = report_host("10.80.0.21", 0).replace('severity="3"', 'severity="0"')
+        ds, res, _ = self.run_folder({
+            "conn.log": conn(SCAN, "203.0.113.50", 4000, "10.80.0.23", 443)
+                        + conn(SCAN + 60, "10.80.0.23", 4001, "203.0.113.50", 8443),
+            "notice.log": alert,
+            "scan.nessus": self.nessus(clean, report_host("10.80.0.22", 445))})
+        self.assertTrue(res["summary"]["vulnerability_data_available"])
+        self.assertEqual([(l["host"], l["scanned"]) for l in res["telemetry_leads"]], [("10.80.0.21", True)])
+        self.assertEqual([(l["host"], l["peer"], l["scanned"]) for l in res["network_leads"]],
+                         [("10.80.0.23", "203.0.113.50", False)])
+
     def test_telemetry_only_outbound_alert_names_the_internal_host(self):
         notice = ('{"ts":%d,"note":"Sig","msg":"Beacon","src":"10.80.0.16","dst":"203.0.113.240","p":8080,'
                   '"actions":["Notice::ACTION_LOG"]}\n' % SCAN)

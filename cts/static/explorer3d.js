@@ -110,12 +110,6 @@ void main() {
     if (r > 1.0) discard;
     float rim = smoothstep(0.72, 0.8, r);
     gl_FragColor = vec4(mix(mix(vec3(0.03, 0.16, 0.19), vec3(1.0), uLight), col, rim), a);
-  } else if (shape > 1.5) {                 // not observed: dark disc, dashed grey rim
-    if (r > 1.0) discard;
-    float ang = atan(p.y, p.x);
-    float dash = step(0.0, sin(ang * 10.0));
-    float rim = smoothstep(0.74, 0.82, r) * dash;
-    gl_FragColor = vec4(mix(mix(vec3(0.055, 0.086, 0.14), vec3(1.0), uLight), col, rim), a * mix(0.9, 1.0, rim));
   } else if (shape > 0.5) {                 // outside address: diamond
     float d = (abs(p.x) + abs(p.y)) / 1.25;
     if (d > 1.0) discard;

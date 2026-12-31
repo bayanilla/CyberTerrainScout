@@ -341,41 +341,89 @@ def _analyses(req, case: dict) -> str:
 
 
 LEADS = 5
-_leads_cache: dict[str, tuple[float, list[dict]]] = {}
+_leads_cache: dict[str, tuple[float, dict]] = {}
 _leads_lock = threading.Lock()
 
 
-def leads(out: str, limit: int = LEADS) -> list[dict]:
-    """The hosts to look at first in an analysis: those with behavior leads (callbacks, alerts, spread), then by
-    priority and score. Read from its results.json once per change of the file."""
+def _ranked(res: dict) -> list[dict]:
+    """Every host worth a first look, best first. Hosts with behavior leads come first: P1 hosts, then hosts whose
+    vulnerability status is unknown (no scored finding, so not known to be safe), then P2-P4; within those, by
+    score and by how much they did. Then hosts that are P1/P2 or reachable from the internet without leads."""
+    rows = []
+    for h in res.get("hosts") or []:
+        if isinstance(h, dict) and h.get("host") and h.get("priority") and (
+                h.get("indicators") or h.get("priority") in ("P1", "P2") or h.get("internet_exposed")):
+            rows.append({k: h.get(k) for k in ("host", "hostname", "priority", "max_score", "indicators",
+                                                "internet_exposed", "findings")} | {"scanned": True})
+    # hosts without a scored finding (no priority): their leads come from the telemetry alone
+    names = {h.get("host"): h.get("hostname") for h in res.get("hosts") or [] if isinstance(h, dict)}
+    extra: dict[str, dict] = {}
+
+    def lead_row(host: str, scanned) -> dict:
+        return extra.setdefault(host, {"host": host, "hostname": names.get(host) or "", "priority": None,
+                                       "max_score": None, "indicators": 0, "internet_exposed": None, "findings": 0,
+                                       "scanned": bool(scanned), "unblocked": 0, "callbacks": []})
+    for t in res.get("telemetry_leads") or []:
+        if isinstance(t, dict) and t.get("host") and t.get("unblocked"):   # blocked alerts were stopped attempts
+            r = lead_row(t["host"], t.get("scanned"))
+            r["unblocked"] = t["unblocked"]
+            role = set(t.get("role") or [])
+            r["role"] = "both" if len(role) > 1 else "source" if role == {"source"} else "target"
+    for n in res.get("network_leads") or []:
+        if isinstance(n, dict) and n.get("host") and n.get("peer"):
+            lead_row(n["host"], n.get("scanned"))["callbacks"].append(n["peer"])
+    for r in extra.values():
+        r["indicators"] = r["unblocked"] + len(r["callbacks"])
+    rows += extra.values()
+
+    def key(h: dict):
+        tier = 0 if h["priority"] == "P1" else 1 if not h["priority"] else 2
+        return (not h["indicators"], tier, h["priority"] or "", -(h["max_score"] or 0), -h["indicators"], h["host"])
+    return sorted(rows, key=key)
+
+
+def _analysis(out: str) -> dict:
+    """{"scan": whether the analysis had vulnerability data, "top": its ranked hosts}, read from its results.json
+    once per change of the file; {} when there is none."""
     path = os.path.join(out, "results.json")
     try:
         mtime = os.path.getmtime(path)
     except OSError:
-        return []
+        return {}
     with _leads_lock:
         hit = _leads_cache.get(path)
     if hit and hit[0] == mtime:
-        return hit[1][:limit]
+        return hit[1]
     try:
         with open(path, encoding="utf-8") as fh:
-            hosts = json.load(fh).get("hosts") or []
-    except (OSError, ValueError, AttributeError):
-        return []
-    keep = [h for h in hosts if isinstance(h, dict) and h.get("host")
-            and (h.get("indicators") or h.get("priority") in ("P1", "P2") or h.get("internet_exposed"))]
-    keep.sort(key=lambda h: (not h.get("indicators"), h.get("priority") or "P9", -(h.get("max_score") or 0), h["host"]))
-    top = [{k: h.get(k) for k in ("host", "hostname", "priority", "max_score", "indicators", "internet_exposed", "findings")}
-           for h in keep[:20]]
+            res = json.load(fh)
+        got = {"scan": (res.get("summary") or {}).get("vulnerability_data_available", True) is not False,
+               "top": _ranked(res)[:20]}
+    except (OSError, ValueError, AttributeError, TypeError):
+        return {}
     with _leads_lock:
-        _leads_cache[path] = (mtime, top)
-    return top[:limit]
+        _leads_cache[path] = (mtime, got)
+    return got
+
+
+def leads(out: str, limit: int = LEADS) -> list[dict]:
+    """The hosts to look at first in an analysis (see _ranked)."""
+    return _analysis(out).get("top", [])[:limit]
+
+
+def _plural(n: int, word: str) -> str:
+    return f'{n} {word}{"" if n == 1 else "s"}'
 
 
 def _why(h: dict) -> str:
     bits = []
-    if h.get("indicators"):
-        bits.append(f'{h["indicators"]} behavior lead{"s" if h["indicators"] != 1 else ""}')
+    if h.get("unblocked"):
+        bits.append(_plural(h["unblocked"], "unblocked alert") + {"source": ", as the source",
+                                                                     "both": ", as target and source"}.get(h.get("role"), ""))
+    for peer in (h.get("callbacks") or [])[:2]:
+        bits.append(f"connected out to {peer} after {peer} reached it")
+    if h.get("priority") and h.get("indicators"):
+        bits.append(_plural(h["indicators"], "behavior lead"))
     if h.get("internet_exposed"):
         bits.append("reachable from the internet")
     if h.get("priority"):
@@ -395,10 +443,11 @@ def _leads_card(req, case: dict) -> str:
     app, case_id = req.app, case["id"]
     pinned = {p.get("host"): p for p in case.get("pins") or [] if (p.get("kind") or "host") == "host"}
     latest = next((r for r in reversed(case.get("analyses") or []) if os.path.isdir(app.run_out(r))), None)
-    rows = []
-    top = leads(app.run_out(latest)) if latest else []
+    run = _analysis(app.run_out(latest)) if latest else {}
+    scan, top = run.get("scan", True), run.get("top", [])[:LEADS]
     explorer = latest and os.path.exists(os.path.join(app.run_out(latest), "explorer.html"))
     closed = case.get("status") == "closed"
+    rows = []
 
     def links(host: str) -> str:
         if not explorer:
@@ -422,17 +471,27 @@ def _leads_card(req, case: dict) -> str:
         tags = [(h["priority"], h["priority"] == "P1")] if h.get("priority") else []
         tags += [("Behavior lead", True)] if h.get("indicators") else []
         tags += [("Internet-facing", False)] if h.get("internet_exposed") else []
+        if scan and not h.get("priority"):        # without a scan no host has a rating, so no tag says so
+            tags += [("Nothing found in scan", False) if h.get("scanned") else ("Not scanned", False)]
         tags = "".join(f'<span class="tag{" hot" if hot else ""}">{html.escape(t)}</span>' for t, hot in tags)
-        rows.append(f'<tr><td><b>{html.escape(h["host"])}</b>{name}<div>{tags}</div></td><td>{links(h["host"])}</td>'
+        detail = f'<div class="hint">{html.escape(why)}</div>' if why and not h.get("priority") else ""
+        rows.append(f'<tr><td><b>{html.escape(h["host"])}</b>{name}<div>{tags}</div>{detail}</td><td>{links(h["host"])}</td>'
                     f'<td>{"" if closed else _pin_form(app, case_id, h["host"], why)}</td></tr>')
+    no_scan = ('<p class="hint">No vulnerability scan was provided, so vulnerability status is unknown. Hosts are ranked '
+               'by what they did: alerts that weren\'t blocked, and connections out to an address that had contacted them.</p>')
     if not rows:
         if not latest:
             return ""
+        if not scan:
+            return ('<section class="card"><h2>Start here</h2>' + no_scan + '<p class="hint">No host stands out in the latest '
+                    'analysis: no unblocked alerts and no such connections. Open its Results to look further.</p></section>')
         return ('<section class="card"><h2>Start here</h2><p class="hint">No host stands out in the latest analysis: '
                 'no behavior leads, nothing P1 or P2 or reachable from the internet. Open its Results to look further.</p></section>')
-    return ('<section class="card"><h2>Start here: top leads</h2>'
-            '<p class="hint">From the latest analysis: hosts with behavior leads first, then priority. Pin the hosts that matter '
-            'to keep them on the case.</p>'
+    hint = (no_scan if not scan else
+            '<p class="hint">From the latest analysis: hosts with behavior leads first, then priority. Hosts with no scan '
+            'finding are listed when the telemetry shows alerts that weren\'t blocked or connections back out.</p>')
+    return ('<section class="card"><h2>Start here: top leads</h2>' + hint
+            + '<p class="hint">Pin the hosts that matter to keep them on the case.</p>'
             f'<table class="leads"><tbody>{"".join(rows)}</tbody></table></section>')
 
 

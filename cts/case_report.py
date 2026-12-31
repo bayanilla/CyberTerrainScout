@@ -161,7 +161,7 @@ def build_markdown(data_dir: str, case: dict) -> str:
         out += ["### Top leads from the latest analysis", ""]
         out += _table(["Host", "Name", "Priority", "Score", "Behavior leads", "Internet-facing"],
                       [[h["host"], h.get("hostname"), h.get("priority"), h.get("max_score"),
-                        h.get("indicators") or 0, "yes" if h.get("internet_exposed") else "no"] for h in top])
+                        h.get("indicators") or 0, {True: "yes", False: "no"}.get(h.get("internet_exposed"), "unknown")] for h in top])
     if not hosts and not top:
         out += ["No hosts were pinned and no host stands out in the latest analysis.", ""]
 

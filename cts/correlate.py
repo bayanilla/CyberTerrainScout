@@ -585,6 +585,7 @@ class Correlator:
             h["internet_exposed"] |= r["exposure"]["external_sources"] > 0 and r["exposure"]["scope"] == "port"
             h["indicators"] += len(r["indicators"])
             h["techniques"] = attack.ordered(h["techniques"] + r["techniques"])
+        scored_hosts = set(hosts)
         host_list = sorted(hosts.values(), key=lambda h: (h["priority"], -h["max_score"], h["host"]))
         if not vulnerability_data_available:
             # Keep observed internal hosts navigable without assigning a vulnerability score.
@@ -683,12 +684,14 @@ class Correlator:
             "traffic_scanners": traffic_scanners[:scanners.MAX_LISTED],
             "traffic_scanners_total": len(traffic_scanners),
         }
+        # Behavior leads from the telemetry alone, for internal hosts without a scored finding: not scanned,
+        # scanned with nothing found, or every host when there is no scan. Scored hosts carry theirs as
+        # indicators on their findings.
         network_leads = []
-        if not vulnerability_data_available:
-            rows = self.con.execute(MODEL("network_leads")).fetchall()
-            for host, peer, n in sorted(r for r in rows if r[0] in hosts):
-                network_leads.append({"host": host, "peer": peer, "sessions": int(n),
-                                      "note": "Host connected to an outside address after inbound contact; this may be legitimate traffic."})
+        rows = self.con.execute(MODEL("network_leads")).fetchall()
+        for host, peer, n in sorted(r for r in rows if self.net.internal(r[0]) and r[0] not in scored_hosts):
+            network_leads.append({"host": host, "peer": peer, "sessions": int(n), "scanned": host in scanned,
+                                  "note": "Host connected to an outside address after inbound contact; this may be legitimate traffic."})
         return {
             "schema_version": RESULTS_SCHEMA_VERSION,
             "generated": _iso(datetime.now(timezone.utc)),
@@ -698,13 +701,13 @@ class Correlator:
                         "dropped": dict(s.dropped), "notes": s.notes,
                         **({"layout": s.layout} if s.layout else {})} for s in ds.stats],
             "summary": summary, "coverage": coverage, "hosts": host_list, "findings": scored,
-            "telemetry_leads": self._telemetry_leads() if not vulnerability_data_available else [],
+            "telemetry_leads": self._telemetry_leads(scored_hosts, scanned),
             "network_leads": network_leads,
         }
 
-    def _telemetry_leads(self) -> list[dict]:
-        """IPS/IDS alerts grouped by the internal hosts involved: the target and the internal source
-        (an internal host that set off an alert, towards an outside address or another internal host)."""
+    def _telemetry_leads(self, skip: set[str], scanned: set[str]) -> list[dict]:
+        """IPS/IDS alerts grouped by the internal hosts involved, except those in ``skip``: the target and the
+        internal source (an internal host that set off an alert, towards an outside address or another internal host)."""
         by_host: dict[str, list] = defaultdict(list)
         role: dict[str, set] = defaultdict(set)
         for t in self.ds.threats:
@@ -716,10 +719,10 @@ class Correlator:
                 by_host[t.src_ip].append(t)
                 role[t.src_ip].add("source")
         return [{"host": ip, "alerts": len(alerts), "unblocked": sum(not t.blocked for t in alerts),
-                 "blocked": sum(t.blocked for t in alerts), "role": sorted(role[ip]),
+                 "blocked": sum(t.blocked for t in alerts), "role": sorted(role[ip]), "scanned": ip in scanned,
                  "signatures": sorted({t.name for t in alerts}),
                  "note": "IPS/IDS alerts are investigation leads, not verified exploitation."}
-                for ip, alerts in sorted(by_host.items())]
+                for ip, alerts in sorted(by_host.items()) if ip not in skip]
 
 
 def correlate(ds: Dataset, cfg: Config | None = None) -> dict:
