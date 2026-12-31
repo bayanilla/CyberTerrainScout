@@ -562,6 +562,10 @@ def build(res: dict, ds, cfg: Config | None = None, cap: int | None | str = "set
     addr = address_data(addresses_path)
     if addr is not None:
         data["addresses"] = addr
+    geo = store.countries(ext)       # the firewall's country for outside addresses (Palo Alto logs)
+    if geo:
+        data["geo"] = {ip: key for ip, (key, _) in sorted(geo.items())}
+        data["country_names"] = dict(sorted(set(geo.values())))
     if res.get("cloud"):
         from .cloudtrail import explorer as cloud_explorer
         cloud_explorer(data, res["cloud"])          # the AWS account node, host cards, CloudTrail-only view

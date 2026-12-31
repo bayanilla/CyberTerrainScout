@@ -175,6 +175,9 @@ body:not(.gl3d) #viewctl,body.focused #viewctl{display:none}
 #net-filter:not([hidden]){flex:1 1 100%;padding:4px 6px;border:1px solid var(--line,#2a3b55);border-radius:8px;background:var(--glass);color:inherit;font:600 11px var(--mono)}
 .net-badge{display:inline-block;margin-left:4px;padding:0 6px;border:1px solid #8fa3c0;border-radius:999px;color:#8fa3c0;font:700 9px var(--mono);vertical-align:1px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .net-badge.cloud{border-color:#e4ecfa;color:#e4ecfa;border-style:dashed}
+/* the firewall's country for an outside address: a two-letter code beside it, the name in details */
+.cc{display:inline-block;margin-left:6px;padding:0 4px;border:1px solid var(--muted);border-radius:3px;color:var(--muted);font:600 9.5px var(--mono);vertical-align:1px;letter-spacing:.04em}
+.country{color:var(--muted)}p.country{margin:6px 0 0;font-size:12px}
 .net-line.cloud{color:#e4ecfa}
 .railtop:has(#net-filter:not([hidden])){flex-wrap:wrap}
 /* host list grouped by subnet */

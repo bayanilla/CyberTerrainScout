@@ -72,6 +72,16 @@ class AddressSeen:
 
 
 @dataclass(slots=True)
+class GeoTag:
+    """The country a firewall logged beside an address (Palo Alto Source / Destination Country),
+    as written: a two-letter code, a country name, or a private address range. Kept per input file
+    for the Explorer (normalized/countries.parquet); it is not a flow."""
+    ip: str
+    country: str
+    source: str = ""
+
+
+@dataclass(slots=True)
 class ZeekEvent:
     """A Zeek record from a stream other than conn or notice.
 
