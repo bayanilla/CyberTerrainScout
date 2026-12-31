@@ -38,7 +38,7 @@ root.innerHTML = `<header class="sc-top"><div class="sc-title"><div class="t">${
   <label class="sc-limit" title="List outside addresses that touched more than this many hosts">More than <input id="sc-limit" type="number" min="${A.floor}" step="1" value="${A.min_hosts}" aria-label="Hosts touched, more than"> hosts</label>
   <div class="seg" role="group" aria-label="View"><button type="button" data-view="flat" title="Flat network view (2)">Flat</button><button type="button" data-view="3d" title="3D network view (3)">3D</button><button type="button" data-view="paths" title="Attack paths (P)">Attack paths</button><button type="button" data-view="timeline" title="Flows over time (I)">Timeline</button><button type="button" data-view="investigate" title="Investigate outward from one lead (N)">Investigate</button><button type="button" class="on" aria-current="true" title="Aggressive scanners (Esc to go back)">Scanners</button></div>
   <span class="sc-qwrap"><button type="button" id="sc-about-toggle" aria-controls="sc-about" aria-expanded="false" aria-label="What am I looking at?" title="What am I looking at? (?)">?</button></span></header>
-<p id="sc-about" hidden>Outside addresses that touched more than the set number of <b>distinct hosts</b> in the firewall and sensor logs, whatever the outcome. The <b>map</b> shades each country by how many of these addresses are there: the country the firewall logged (Palo Alto Source Country), else IPinfo Lite's. <b>Network</b> is the network that owns the address (IPinfo Lite). Click a country to list only its addresses. The <b>summary</b> is worst first: most hosts touched, then most connections let through. Click an address to see its <b>connections</b> below, in time order; click a column heading to sort by it. A destination underlined is one of the Explorer's hosts: click it to open that host. Times are UTC.</p>
+<p id="sc-about" hidden>Outside addresses that touched more than the set number of <b>distinct hosts</b> in the firewall and sensor logs, whatever the outcome. The <b>map</b> shades each country by how many of these addresses are there: the country the firewall logged (Palo Alto Source Country), else IPinfo Lite's. <b>Network</b> is the network that owns the address (IPinfo Lite). Click a country, on the map, in the list or in a connection row, to list only its addresses and their connections. The <b>summary</b> is worst first: most hosts touched, then most connections let through. Click an address, in the summary or in a connection row, to see only its <b>connections</b> below, in time order; click a column heading to sort by it. A destination underlined is one of the Explorer's hosts: click it to open that host. Times are UTC.</p>
 <div class="sc-empty" id="sc-empty" hidden></div>
 <div class="sc-body" id="sc-body">
   <section class="sc-mapwrap" aria-label="Source addresses by country"><div class="sc-h"><h3>Source addresses by country</h3><span class="hint" id="sc-mapnote"></span></div>
@@ -170,7 +170,7 @@ function drawSummary() {
     const k = S.indexOf(s), pct = s.connections ? Math.round(100 * s.allowed / s.connections) : 0;
     const ports = s.top_ports.join(', ') + (s.ports > s.top_ports.length ? ', …' : '');
     return `<tr data-k="${k}" class="${state.pick === k ? 'on' : ''}${s.allowed ? ' let' : ''}" tabindex="0" title="Show the connections of ${esc(s.ip)}">
-      <td class="mono">${esc(s.ip)}</td><td title="${esc(countryFrom(s))}">${s.cc ? `<span class="cc">${esc(s.cc)}</span> ` : ''}${esc(countryName(s))}</td>
+      <td class="mono"><span class="sc-ip">${esc(s.ip)}</span></td><td title="${esc(countryFrom(s))}">${s.cc ? `<span class="cc">${esc(s.cc)}</span> ` : ''}${esc(countryName(s))}</td>
       <td title="${esc([s.asn, s.owner, s.domain].filter(Boolean).join(' · '))}">${esc(ownerName(s))}${s.asn && s.owner ? ` <span class="dim">${esc(s.asn)}</span>` : ''}</td><td class="n">${num(s.hosts)}</td>
       <td class="n" title="${esc(s.top_ports.join(', '))}">${num(s.ports)} <span class="dim">${esc(ports)}</span></td><td class="n">${num(s.connections)}</td>
       <td class="n${s.allowed ? ' warn' : ''}">${num(s.allowed)} <span class="dim">${pct}%${s.answered ? ` · ${num(s.answered)} answered` : ''}</span></td><td class="n">${num(s.blocked)}</td>
@@ -209,7 +209,8 @@ function drawConnections() {
     const s = S[r[1]], host = hostOf(r[2]), dst = DST[r[2]], a = ACT[r[5]];
     const dcell = host ? `<button type="button" class="link mono" data-host="${esc(host)}" title="Open ${esc(host)} in the Explorer">${esc(dst)}</button>${NAT[r[2]] ? ` <span class="dim">→ ${esc(NAT[r[2]])}</span>` : ''}`
       : `<span class="mono" title="Not one of the Explorer's hosts (no card for this address)">${esc(dst)}</span>`;
-    return `<tr class="${a === 'allowed' ? 'let' : ''}"><td class="mono">${esc(when(r[0]))}</td><td class="mono">${esc(s.ip)}</td><td>${esc(s.cc)}</td><td>${dcell}</td>
+    return `<tr class="${a === 'allowed' ? 'let' : ''}"><td class="mono">${esc(when(r[0]))}</td><td>${state.pick === r[1] ? `<span class="mono">${esc(s.ip)}</span>` : `<button type="button" class="link mono" data-src="${r[1]}" title="Show only the connections of ${esc(s.ip)}">${esc(s.ip)}</button>`}</td>
+      <td>${s.cc && state.country !== s.cc ? `<button type="button" class="link" data-cc="${esc(s.cc)}" title="Show only addresses from ${esc(NAMES[s.cc] || s.cc)}">${esc(s.cc)}</button>` : esc(s.cc)}</td><td>${dcell}</td>
       <td class="n">${r[3] ?? ''}</td><td>${esc(r[4])}</td><td><span class="act ${a}">${a}</span></td><td class="n" title="${num(r[6])} bytes">${bytes(r[6])}</td><td class="n" title="${num(r[7])} bytes">${bytes(r[7])}</td></tr>`;
   }).join('');
   $('sc-conn').innerHTML = head + `<tbody>${body || `<tr><td colspan="${CON_COLS.length}" class="dim">No connection matches.</td></tr>`}</tbody>`;
@@ -219,7 +220,10 @@ function drawConnections() {
 $('sc-conn').addEventListener('click', e => {
   const h = e.target.closest('th button[data-k]');
   if (h) { const k = h.dataset.k; state.csort = state.csort.key === k ? {key: k, dir: -state.csort.dir} : {key: k, dir: ['out', 'in'].includes(k) ? -1 : 1}; drawConnections(); return; }
-  const b = e.target.closest('button[data-host]'); if (b) openHost(b.dataset.host);
+  const b = e.target.closest('button[data-host]'); if (b) { openHost(b.dataset.host); return; }
+  // a source or a country in a row narrows the table to it, the same as picking it in the summary or on the map
+  const src = e.target.closest('button[data-src]'); if (src) { pick(+src.dataset.src); return; }
+  const cc = e.target.closest('button[data-cc]'); if (cc) pickCountry(cc.dataset.cc);
 });
 $('sc-more').onclick = () => { state.shown += PAGE; drawConnections(); };
 root.querySelectorAll('.sc-act [data-a]').forEach(b => { b.onclick = () => {

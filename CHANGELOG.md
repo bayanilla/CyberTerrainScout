@@ -6,6 +6,7 @@ again to get a release's changes.
 
 ## 0.2.0 (2026-12-31)
 
+- Explorer Scanners view: click a source address or a country code in any connection row to narrow the Connections report to it, the same as clicking an address in the summary or a country on the map. Summary addresses now look like links, so the click is easy to find.
 - Explorer: the **Scanners** button is always shown. Before, it was hidden when no outside address touched more than 10 hosts, which made the view look missing on the bundled samples and on quiet networks. Now the view opens with a short note that no outside address touched enough hosts, and what the limit is and how to lower it.
 - Samples: the Palo Alto exports in `scan_and_telemetry` and `telemetry_only` no longer give real, well-known addresses a made-up country (8.8.8.8, Google's public DNS, showed as France). Only documentation addresses (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24) still get made-up countries. Google, Microsoft, GitHub, Cloudflare, Fastly, Alibaba and Comcast addresses now carry their real country, and the random browsing addresses under 93.184 and the reserved 198.18 range carry none.
 - Explorer: hosts without a vulnerability rating are drawn as solid grey bubbles, in 3D and Flat, instead of a dotted outline, and the colour key adds "No vulnerability rating" beside Critical, High, Medium and Low.

@@ -72,3 +72,5 @@
 #scanners-view .sc-empty p{margin:0 0 10px}
 #scanners-view .sc-empty p:last-child{margin:0;color:var(--muted)}
 #scanners-view .sc-empty[hidden],#scanners-view .sc-body[hidden],#scanners-view .sc-limit[hidden]{display:none}
+/* the summary's address reads as a link: clicking the row shows only its connections */
+#sc-sum .sc-ip{color:var(--cyan);text-decoration:underline;text-underline-offset:2px}
