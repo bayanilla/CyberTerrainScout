@@ -327,7 +327,7 @@ let awsNode = null;
 if (CLOUD) {
   awsNode = {d: {id: CLOUD.label, name: CLOUD.label, scanned: false, sev: ''}, id: 'aws:account', x: ring.cx, y: ring.cy, z: ring.z + 400,
     tx: ring.cx, ty: ring.cy, tz: ring.z, ox: ring.cx, oy: ring.cy, oz: ring.z, a: 0, ta: 0, r: 13, tr: 13,
-    color: awsFlagged ? FLAG_COL : AWS_COL, ext: true, aws: true, born: 0, info: CLOUD, labelled: true};
+    color: AWS_COL, ext: true, aws: true, born: 0, info: CLOUD, labelled: true};
   nodes.set(awsNode.id, awsNode);
 }
 // where the account sits in the overview: just past the near end of the internet arc in 3D, top right in Flat
@@ -364,11 +364,12 @@ function awsFocus(id, center, keep) {
 }
 function drawAws(n, x, y, r) {
   const s = Math.max(9, r * 1.15), bad = awsFlagged > 0;
-  ctx.shadowColor = bad ? FLAG_COL : AWS_COL; ctx.shadowBlur = CALM || LIGHT ? 0 : bad ? 26 : 14;
+  ctx.shadowColor = AWS_COL; ctx.shadowBlur = CALM || LIGHT ? 0 : bad ? 26 : 14;
   ctx.fillStyle = HOLLOW || 'rgba(20,16,8,.95)'; ctx.strokeStyle = AWS_COL; ctx.lineWidth = 2.2;
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - s, y - s * 0.72, s * 2, s * 1.44, 4) : ctx.rect(x - s, y - s * 0.72, s * 2, s * 1.44); ctx.fill(); ctx.stroke();
   ctx.shadowBlur = 0;
-  if (bad) { ctx.strokeStyle = FLAG_COL; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, s + 7, 0, 7); ctx.stroke(); }
+  // flagged calls are leads to check, not compromise: the ring is AWS orange, like the callers' AWS tags
+  if (bad) { ctx.strokeStyle = AWS_COL; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, s + 7, 0, 7); ctx.stroke(); }
   ctx.fillStyle = AWS_COL; ctx.font = `700 ${Math.max(8, Math.min(12, s * 0.75)) | 0}px ui-monospace,Menlo,monospace`; ctx.textAlign = 'center';
   ctx.fillText('AWS', x, y + 4);
   if (!state.labels) return;
@@ -377,7 +378,7 @@ function drawAws(n, x, y, r) {
   // over the 3D overview the label goes above the node, clear of the INTERNET title under it
   const y1 = R3 && state.mode === 'overview' ? y - s - 26 : y + s + 18;
   ctx.strokeText(t, x, y1); ctx.fillStyle = AWS_COL; ctx.fillText(t, x, y1);
-  ctx.font = '10.5px ui-monospace,Menlo,monospace'; ctx.strokeText(sub, x, y1 + 13); ctx.fillStyle = bad ? FLAG_COL : C('#7f95b3'); ctx.fillText(sub, x, y1 + 13);
+  ctx.font = '10.5px ui-monospace,Menlo,monospace'; ctx.strokeText(sub, x, y1 + 13); ctx.fillStyle = bad ? AWS_COL : C('#7f95b3'); ctx.fillText(sub, x, y1 + 13);
 }
 function awsTip() {
   const fl = CLOUD.flagged || [], ins = (CLOUD.callers || []).filter(c => c.where === 'inside').length, outs = (CLOUD.callers || []).filter(c => c.where === 'outside').length;
