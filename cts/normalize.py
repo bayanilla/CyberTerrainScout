@@ -11,7 +11,7 @@ from multiprocessing import get_context
 from . import resources
 from .errors import UserError
 from .parsers import FORMATS, detect, native
-from .schema import AddressSeen, CloudEvent, Finding, Flow, HostEvent, OTEvent, ParseStats, ThreatEvent, ZeekEvent
+from .schema import AddressSeen, CloudEvent, Finding, Flow, GeoTag, HostEvent, OTEvent, ParseStats, ThreatEvent, ZeekEvent
 from .store import (DEFAULT_BATCH, DEFAULT_SKEW_SECONDS, SENSOR_RANK, EventSpool, FlowView,
                     PartWriter, Store)
 
@@ -243,6 +243,9 @@ def parse_file(job):
                 r.source = name
                 if isinstance(r, AddressSeen):       # another address of the flow just kept
                     writer.add_sighting(r)
+                    continue
+                if isinstance(r, GeoTag):            # the country the firewall logged for an address
+                    writer.add_geo(r)
                     continue
                 kept += 0 if kind == "host" and r.stream == "auth" else 1   # an auth row repeats its syslog line
                 if kind == "findings":

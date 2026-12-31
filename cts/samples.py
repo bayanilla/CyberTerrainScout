@@ -19,6 +19,7 @@ while HMI/PLC Modbus reads are routine.
 from __future__ import annotations
 
 import csv
+import ipaddress
 import json
 import os
 import random
@@ -493,19 +494,21 @@ def generate(outdir: str, seed: int = 7) -> list[str]:
         w.writerow(["Receive Time", "Serial #", "Type", "Threat/Content Type", "Source address",
                     "Destination address", "Rule", "Application", "Source Zone", "Destination Zone",
                     "Source Port", "Destination Port", "IP Protocol", "Action", "Bytes", "Bytes Sent",
-                    "Bytes Received", "Start Time", "Threat/Content Name", "Severity"])
+                    "Bytes Received", "Start Time", "Threat/Content Name", "Severity",
+                    "Source Country", "Destination Country"])
         rows = [("TRAFFIC", r) for r in pan] + [("THREAT", r) for r in threats]
         for kind, r in sorted(rows, key=lambda x: x[1]["ts"]):
             ts = r["ts"].strftime("%Y/%m/%d %H:%M:%S")
             if kind == "THREAT":
                 w.writerow([ts, "016401000001", "THREAT", "vulnerability", r["s"], r["d"], "allow-web", "web-browsing",
                             r["fz"], r["tz"], rng.randint(1024, 65535), r["dp"], "tcp", r["action"], "", "", "", "",
-                            r["name"], r["sev"]])
+                            r["name"], r["sev"], pan_country(r["s"]), pan_country(r["d"])])
                 continue
             w.writerow([ts, "016401000001", "TRAFFIC", "end", r["s"], r["d"],
                         r.get("rule") or ("allow-web" if r["action"] == "allow" else "default-deny"),
                         r["app"], r["fz"], r["tz"],
-                        r["sp"], r["dp"], "tcp", r["action"], r["sent"] + r["rcvd"], r["sent"], r["rcvd"], ts, "", ""])
+                        r["sp"], r["dp"], "tcp", r["action"], r["sent"] + r["rcvd"], r["sent"], r["rcvd"], ts, "", "",
+                        pan_country(r["s"]), pan_country(r["d"])])
     paths.append(p)
 
     p = os.path.join(outdir, "netflow_segment6.csv")
@@ -520,6 +523,24 @@ def generate(outdir: str, seed: int = 7) -> list[str]:
     _nessus(p)
     paths.append(p)
     return paths
+
+
+# Countries the sample firewall writes beside outside addresses (as a web-interface CSV export does:
+# the country's name). The addresses are documentation ranges, so the countries are made up, picked
+# from the address itself so they stay the same on every run.
+SAMPLE_COUNTRIES = ("United States", "Germany", "Netherlands", "Russian Federation", "China", "Brazil",
+                    "Romania", "Singapore", "France", "Canada", "Korea, Republic of", "United Kingdom")
+
+
+def pan_country(ip: str) -> str:
+    """The Source / Destination Country a Palo Alto export would show for an address: a private
+    address gets its range, an outside one a country."""
+    addr = ipaddress.ip_address(ip)
+    for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"):
+        n = ipaddress.ip_network(net)
+        if addr in n:
+            return f"{n.network_address}-{n.broadcast_address}"
+    return SAMPLE_COUNTRIES[int(addr) % len(SAMPLE_COUNTRIES)]
 
 
 def generate_bundles(outdir: str, seed: int = 7) -> list[str]:

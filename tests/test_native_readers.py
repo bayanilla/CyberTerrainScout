@@ -37,9 +37,12 @@ def _parse(path: str, fmt: str, native: bool):
         rows = db.connect().execute(
             f"SELECT * FROM read_parquet('{os.path.join(tmp, 'flows_parquet', '*.parquet')}') ORDER BY ord"
         ).fetchall() if files else []
+        geo_glob = os.path.join(tmp, "geo_parquet", "*.parquet")
+        geo = sorted(set(db.connect().execute(f"SELECT ip, country FROM read_parquet('{geo_glob}')").fetchall())) \
+            if glob.glob(geo_glob) else []
         used = any(f.endswith("_native.parquet") for f in files)
         leftovers = [f for f in os.listdir(tmp) if f.startswith("native_")]
-        return {"rows": rows, "read": stats.read, "kept": stats.kept, "dropped": list(stats.dropped.items()),
+        return {"rows": rows, "geo": geo, "read": stats.read, "kept": stats.kept, "dropped": list(stats.dropped.items()),
                 "notes": stats.notes, "fatal": fatal,
                 "alerts": [(a.ts, a.src_ip, a.dst_ip, a.dst_port, a.name, a.severity, a.action, a.source)
                            for a in alerts]}, used, leftovers
@@ -210,6 +213,24 @@ class PaloAlto(Same):
         for what, text in unusual.items():
             with self.subTest(what):
                 self.same(self.write(text, name="pa.csv"), fmt="paloalto", native=False)
+
+    def test_countries(self):
+        """Source / Destination Country columns: every logged address with the value beside it, as
+        written (codes, names, private ranges), the same both ways; the logged (pre-NAT) destination."""
+        head = PA_HEAD.rstrip("\n") + ",Source Country,Destination Country,NAT Destination IP\n"
+        rows = [PA_ROWS[0] + ",10.0.0.0-10.255.255.255,United States,0.0.0.0",
+                PA_ROWS[1] + ",NL,10.0.0.0-10.255.255.255,",
+                PA_ROWS[0].replace("93.184.214.133", "203.0.113.9") + ",10.0.0.0-10.255.255.255,\"Korea, Republic of\",",
+                "2026/10/12 00:05:00,0164,TRAFFIC,end,198.51.100.7,203.0.113.1,r,ssl,untrust,dmz,1,443,tcp,allow,"
+                "9,4,5,2026/10/12 00:05:00,,,RU,US,10.10.1.10",
+                "2026/10/12 00:06:00,0164,THREAT,vulnerability,198.51.100.8,10.10.1.10,r,ssl,untrust,dmz,1,443,tcp,"
+                "alert,,,,,Probe(1),high,CN,,"]
+        got = self.same(self.write(head + "\n".join(rows) + "\n", name="pa.csv"), fmt="paloalto", native=True)
+        self.assertIn(("93.184.214.133", "United States"), got["geo"])
+        self.assertIn(("203.0.113.9", "Korea, Republic of"), got["geo"])
+        self.assertIn(("203.0.113.1", "US"), got["geo"])                # the address the client used
+        self.assertIn(("198.51.100.8", "CN"), got["geo"])               # a THREAT row's source
+        self.assertNotIn("10.10.1.10", {ip for ip, _ in got["geo"]})
 
     def test_stray_quote_reads_the_same_either_way(self):
         self.same(self.write(PA_HEAD + PA_ROWS[0].replace("allow-web", 'allow"web') + "\n", name="pa.csv"), fmt="paloalto")

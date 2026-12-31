@@ -136,7 +136,7 @@ class AddressIndexTests(unittest.TestCase):
                 "2e3dd3b8-0847-4b02-b70f-42c2ab8eda23,0,0" + "," * 35 + "2026-11-26T17:16:52.548+00:00,,,encrypted-tunnel,"
                 "networking,browser-based,4,\"used-by-malware,able-to-transfer-file\",,ssl,no,no,0,NonProxyTraffic,,0,0,0\n")
         from cts.parsers import detect, paloalto
-        from cts.schema import Flow, ParseStats
+        from cts.schema import AddressSeen, Flow, GeoTag, ParseStats
         path = os.path.join(self.tmp, "real.log")
         with open(path, "w") as fh:
             fh.write(line)
@@ -148,7 +148,10 @@ class AddressIndexTests(unittest.TestCase):
                          ("29.48.229.121", "10.21.7.122", 48560, 443, "tcp", "allow"))
         self.assertEqual((flow.bytes_out, flow.bytes_in, flow.established), (2858, 6131, True))
         self.assertEqual(flow.ts.isoformat(), "2026-11-26T17:16:34+00:00")
-        self.assertEqual([(a.field, a.ip) for a in recs[1:]], [("pre_nat_dst", "140.24.80.122")])
+        self.assertEqual([(a.field, a.ip) for a in recs[1:] if isinstance(a, AddressSeen)], [("pre_nat_dst", "140.24.80.122")])
+        # Source and Destination Country (srcloc / dstloc) by name, beside the logged (pre-NAT) addresses
+        self.assertEqual([(g.ip, g.country) for g in recs if isinstance(g, GeoTag)],
+                         [("29.48.229.121", "Singapore"), ("140.24.80.122", "United States")])
 
     def test_nat_destination_is_the_host_and_shows_its_public_address(self):
         page = os.path.join(os.path.dirname(os.path.dirname(self.path)), "explorer.html")

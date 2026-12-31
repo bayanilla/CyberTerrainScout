@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import csv
 
-from ..schema import AddressSeen, Flow, ParseStats, ThreatEvent
+from ..schema import AddressSeen, Flow, GeoTag, ParseStats, ThreatEvent
 from ._util import clean_ip, clean_port, clean_proto, count, norm_header, open_text, parse_ts
 
 # Offsets relative to the "Type" column (which holds TRAFFIC) in syslog CSV.
@@ -19,6 +19,9 @@ SYSLOG_OFFSETS = {
     # addresses; XFF Address is field 75 (Type is field 3) in current PAN-OS. Older formats end
     # before it, and a value that is not an address is skipped, so a shorter line loses nothing.
     "nat_src": 6, "nat_dst": 7, "nat_dport": 24, "xff": 72,
+    # Source Country and Destination Country (srcloc / dstloc, fields 41 and 42): the firewall's own
+    # GeoIP answer: the country's name (PAN-OS 11) or code, or, for a private address, its range
+    "src_cc": 38, "dst_cc": 39,
 }
 HEADER_ALIASES = {
     "ts": ["start_time", "generate_time", "receive_time", "time_logged"],
@@ -40,12 +43,14 @@ HEADER_ALIASES = {
     "nat_dst": ["nat_destination_ip", "nat_destination_address", "nat_dst_ip", "natdst"],
     "nat_dport": ["nat_destination_port", "nat_dst_port", "natdport"],
     "xff": ["xff_address", "x-forwarded-for_ip", "x-forwarded-for", "xff_ip", "xff"],
+    "src_cc": ["source_country", "srcloc", "source_location", "src_country"],
+    "dst_cc": ["destination_country", "dstloc", "destination_location", "dst_country"],
 }
 # Columns that hold an address of the session besides its source and destination (AddressSeen)
 ALT_FIELDS = ("nat_src", "nat_dst", "xff")
 # THREAT logs share the TRAFFIC layout up to Action, then carry these (offsets from Type); their
 # XFF field sits elsewhere, so only a CSV export's named column gives a THREAT row's XFF
-THREAT_OFFSETS = {"threat": 29, "severity": 31, "xff": None}
+THREAT_OFFSETS = {"threat": 29, "severity": 31, "xff": None, "src_cc": 35, "dst_cc": 36}
 DENY_ACTIONS = ("deny", "drop", "reset", "block")
 # Every PAN-OS log type (the Type field). TRAFFIC rows are sessions and THREAT rows IPS alerts; the
 # others are not sessions, but their addresses go to the address index (log_addresses).
@@ -179,6 +184,18 @@ def log_addresses(kind: str, line: str, gp=None):
                               log_type=kind or "unrecognized", line=kept)
 
 
+def geo_tags(get, seen: set):
+    """GeoTag for the session's logged source and destination (before NAT) and the country the
+    firewall wrote beside each, once per address and country in a file. The value is kept as
+    written (a code, a name or a private range); countries.py reads it."""
+    for ip_key, cc_key in (("src_ip", "src_cc"), ("dst_ip", "dst_cc")):
+        raw = (get(cc_key) or "").strip().strip('"')
+        ip = clean_ip(get(ip_key)) if raw else None
+        if ip and (ip, raw) not in seen:
+            seen.add((ip, raw))
+            yield GeoTag(ip=ip, country=raw)
+
+
 def _threat(get, stats: ParseStats) -> ThreatEvent | None:
     src, dst = clean_ip(get("src_ip")), clean_ip(get("dst_ip"))
     if not src or not dst:
@@ -201,6 +218,7 @@ def is_header(low: str) -> bool:
 
 def parse(path: str, stats: ParseStats):
     stats.note("firewall timestamps are assumed to be UTC")
+    geo_seen: set = set()
     # yields Flow records plus ThreatEvent records from THREAT rows; .gz exports are read directly
     with open_text(path, newline="") as fh:
         first = fh.readline()
@@ -233,6 +251,7 @@ def parse(path: str, stats: ParseStats):
                     t = _threat(get, stats)
                     if t:
                         yield t
+                        yield from geo_tags(get, geo_seen)
                     continue
                 if kind != "TRAFFIC":
                     stats.drop(f"{kind} log: addresses indexed, not read as traffic")
@@ -244,6 +263,7 @@ def parse(path: str, stats: ParseStats):
                 if flow:
                     yield flow
                     yield from alt_addresses(get, flow)
+                    yield from geo_tags(get, geo_seen)
         else:
             for line in fh:
                 if not line.strip():
@@ -275,8 +295,10 @@ def parse(path: str, stats: ParseStats):
                     t = _threat(get, stats)
                     if t:
                         yield t
+                        yield from geo_tags(get, geo_seen)
                     continue
                 flow = _flow(get, stats)
                 if flow:
                     yield flow
                     yield from alt_addresses(get, flow)
+                    yield from geo_tags(get, geo_seen)
