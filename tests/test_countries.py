@@ -87,6 +87,13 @@ class Explorer(unittest.TestCase):
         self.assertFalse([ip for ip in geo if ip.startswith("10.")])   # inside addresses never
         self.assertEqual(set(names), set(geo.values()))
 
+    def test_well_known_addresses_keep_their_true_country(self):
+        # only documentation addresses get a made-up country; Google's DNS is never placed in France
+        geo = self.data["geo"]
+        self.assertEqual(geo.get("8.8.8.8"), "US")
+        self.assertFalse([ip for ip in geo if ip.startswith(("142.250.", "13.107.", "140.82.")) and geo[ip] != "US"])
+        self.assertFalse([ip for ip in geo if ip.startswith(("93.184.", "198.18."))])   # sample doesn't know: none
+
     def test_no_country_columns_no_table(self):
         res = dict(self.res)
         store = self.ds.flow_store()

@@ -52,8 +52,9 @@ The view switcher offers:
   the report's own data; nothing is looked up online.
 - **Scanners** (the S key, or `explorer.html#scanners`; `#scanners=203.0.113.9` opens one address), the
   aggressive scanners report: every outside address that touched more than 50 distinct hosts, whatever
-  the outcome, the way many SOCs keep it as a SIEM search. Shown only when at least one outside address
-  touched more than 10 hosts. Three parts:
+  the outcome, the way many SOCs keep it as a SIEM search. The button is always there; when no outside
+  address touched more than 10 hosts, the view says so and what the limit is instead of an empty map.
+  Three parts:
   - a **world heat map** shading each country, from pale yellow through orange to deep red, by how many of the listed source addresses are there
     (the firewall's Palo Alto Source Country, else [IPinfo Lite](IPINFO.md)), with the countries listed beside it. Countries too small for
     the outlines are dots. Click a country to list only its addresses. Addresses with no country logged

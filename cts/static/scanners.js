@@ -10,8 +10,8 @@ vfWhenReady(function (D) {   // starts once vf_data.js has unpacked the data
 'use strict';
 const A = D.aggressive, root = document.getElementById('scanners-view'), openBtn = document.getElementById('btn-scanners');
 if (!root || !openBtn) return;
-if (!A || !(A.sources || []).length) { openBtn.hidden = true; return; }
-openBtn.hidden = false;
+if (!A) return;   // a page built before this view existed
+openBtn.hidden = false;   // shown even with nothing to list, so the view is never a hidden feature
 // the switchers inside the other full-page views offer this view too
 document.querySelectorAll('#attack-paths [data-view="scanners"], #timeline-view [data-view="scanners"], #investigate-view [data-view="scanners"]').forEach(b => { b.hidden = false; });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -39,6 +39,7 @@ root.innerHTML = `<header class="sc-top"><div class="sc-title"><div class="t">${
   <div class="seg" role="group" aria-label="View"><button type="button" data-view="flat" title="Flat network view (2)">Flat</button><button type="button" data-view="3d" title="3D network view (3)">3D</button><button type="button" data-view="paths" title="Attack paths (P)">Attack paths</button><button type="button" data-view="timeline" title="Flows over time (I)">Timeline</button><button type="button" data-view="investigate" title="Investigate outward from one lead (N)">Investigate</button><button type="button" class="on" aria-current="true" title="Aggressive scanners (Esc to go back)">Scanners</button></div>
   <span class="sc-qwrap"><button type="button" id="sc-about-toggle" aria-controls="sc-about" aria-expanded="false" aria-label="What am I looking at?" title="What am I looking at? (?)">?</button></span></header>
 <p id="sc-about" hidden>Outside addresses that touched more than the set number of <b>distinct hosts</b> in the firewall and sensor logs, whatever the outcome. The <b>map</b> shades each country by how many of these addresses are there: the country the firewall logged (Palo Alto Source Country), else IPinfo Lite's. <b>Network</b> is the network that owns the address (IPinfo Lite). Click a country to list only its addresses. The <b>summary</b> is worst first: most hosts touched, then most connections let through. Click an address to see its <b>connections</b> below, in time order; click a column heading to sort by it. A destination underlined is one of the Explorer's hosts: click it to open that host. Times are UTC.</p>
+<div class="sc-empty" id="sc-empty" hidden></div>
 <div class="sc-body" id="sc-body">
   <section class="sc-mapwrap" aria-label="Source addresses by country"><div class="sc-h"><h3>Source addresses by country</h3><span class="hint" id="sc-mapnote"></span></div>
     <div class="sc-map"><svg id="sc-map" role="img" aria-label="World map shaded by scanner source addresses per country"></svg><div id="sc-tip" role="tooltip" hidden></div></div>
@@ -53,6 +54,13 @@ root.innerHTML = `<header class="sc-top"><div class="sc-title"><div class="t">${
     <p class="hint" id="sc-con-note"></p>
     <div class="sc-tablewrap"><table id="sc-conn"></table></div><p id="sc-more-wrap" hidden><button type="button" id="sc-more">Show more</button></p></section>
 </div>`;
+
+// nothing above the floor: say why instead of an empty map and tables
+if (!S.length) {
+  $('sc-empty').innerHTML = `<p><b>No outside address touched more than ${num(A.floor)} hosts</b> in this run's logs, so there are no aggressive scanners to list.</p>
+    <p>This view lists outside addresses that touched more than ${num(A.min_hosts)} distinct hosts in the firewall and sensor logs (Palo Alto, Zeek, NetFlow), allowed or blocked. To look at addresses that touched fewer, analyze again with a lower <code>--aggressive-min-hosts</code>.</p>`;
+  $('sc-empty').hidden = false; $('sc-body').hidden = true; $('sc-limit').closest('label').hidden = true;
+}
 
 // ---------------------------------------------------------------- what the limit, the map and the summary pick
 const listed = () => S.filter(s => s.hosts > state.limit);
@@ -243,6 +251,7 @@ $('sc-con-csv').onclick = () => download(`aggressive_scanner_connections${state.
 
 // ---------------------------------------------------------------- page
 function render() {
+  if (!S.length) { $('sc-sub').textContent = `No outside address touched more than ${num(A.floor)} hosts`; return; }
   const n = listed().length;
   $('sc-sub').textContent = `${num(n)} outside address${n === 1 ? '' : 'es'} touched more than ${num(state.limit)} hosts` + (A.t0 ? ` · from ${shortTime(A.t0)} UTC` : '');
   drawMap(); drawSummary(); drawConnections();

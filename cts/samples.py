@@ -526,21 +526,42 @@ def generate(outdir: str, seed: int = 7) -> list[str]:
 
 
 # Countries the sample firewall writes beside outside addresses (as a web-interface CSV export does:
-# the country's name). The addresses are documentation ranges, so the countries are made up, picked
-# from the address itself so they stay the same on every run.
+# the country's name). Documentation addresses (RFC 5737) belong to no country, so theirs are made up,
+# picked from the address itself so they stay the same on every run. Real addresses get the country
+# IPinfo Lite gave their network on 2026-12-31 (mostly United States: Google, Microsoft, GitHub...), so
+# no well-known address shows a wrong one. Real addresses outside these networks (the random 93.184
+# browsing addresses, which belong to many owners) and reserved ones (198.18, benchmarking) get none,
+# as when the firewall can't place an address.
 SAMPLE_COUNTRIES = ("United States", "Germany", "Netherlands", "Russian Federation", "China", "Brazil",
                     "Romania", "Singapore", "France", "Canada", "Korea, Republic of", "United Kingdom")
+DOCUMENTATION = tuple(ipaddress.ip_network(n) for n in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24"))
+REAL_COUNTRIES = tuple((ipaddress.ip_network(n), c) for n, c in (
+    ("8.8.8.0/24", "United States"),        # Google Public DNS
+    ("142.250.0.0/16", "United States"),    # Google
+    ("209.85.128.0/17", "Finland"),         # Google mail servers, as IPinfo Lite places them
+    ("13.107.0.0/16", "United States"),     # Microsoft
+    ("40.107.0.0/16", "Netherlands"),       # Microsoft (Exchange Online), as IPinfo Lite places them
+    ("140.82.112.0/20", "United States"),   # GitHub
+    ("104.16.0.0/13", "United States"),     # Cloudflare
+    ("151.101.0.0/16", "United States"),    # Fastly
+    ("47.88.0.0/14", "United States"),      # Alibaba (US)
+    ("73.0.0.0/8", "United States"),        # Comcast
+    ("24.0.0.0/12", "United States"),       # Comcast
+))
+PRIVATE = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
 
 
 def pan_country(ip: str) -> str:
     """The Source / Destination Country a Palo Alto export would show for an address: a private
-    address gets its range, an outside one a country."""
+    address gets its range, a documentation one a made-up country, a real one its true country
+    (or none when the sample doesn't know it)."""
     addr = ipaddress.ip_address(ip)
-    for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"):
-        n = ipaddress.ip_network(net)
+    for n in PRIVATE:
         if addr in n:
             return f"{n.network_address}-{n.broadcast_address}"
-    return SAMPLE_COUNTRIES[int(addr) % len(SAMPLE_COUNTRIES)]
+    if any(addr in n for n in DOCUMENTATION):
+        return SAMPLE_COUNTRIES[int(addr) % len(SAMPLE_COUNTRIES)]
+    return next((c for n, c in REAL_COUNTRIES if addr in n), "")
 
 
 def generate_bundles(outdir: str, seed: int = 7) -> list[str]:
