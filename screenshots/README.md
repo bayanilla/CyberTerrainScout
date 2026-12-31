@@ -24,6 +24,12 @@ Submitting network telemetry and a vulnerability scan, the analysis steps, and t
 
 The ARTEX sample zoomed to the first eight hours: the activity strip with the stretch shown, host rows with alerts first in the order they got involved, and the event table in step with the chart.
 
+### Scanners (aggressive scanners report)
+
+<a href="explorer_scanners.jpg"><img src="explorer_scanners.jpg" alt="Explorer Scanners view: world heat map of scanner source addresses per country, worst-first summary and one address's connections" width="800"></a>
+
+Outside addresses that touched more than 50 hosts: the heat map of source addresses per country, the summary with one address picked, and the start of its connections. The data is the telemetry sample with made-up scanners added (Graphite theme).
+
 ### Security Assistant drawer
 
 <a href="security_assistant.jpg"><img src="security_assistant.jpg" alt="Explorer focused on web01 with a Security Assistant conversation open" width="800"></a>
