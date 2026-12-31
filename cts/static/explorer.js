@@ -314,7 +314,7 @@ function placeInet(yaw, resort = true) {
 // One node stands for the AWS account: above the internet arc in 3D, at the top right in Flat, beside the
 // host in a host's view. On the overview it is a title, not a destination: no lines run to it, because
 // CloudTrail records API calls, not network traffic. Clicking it opens the account's API calls in the panel; an outside address with flagged calls carries a
-// small red AWS tag instead (drawAwsTag) and opens just its own calls.
+// small orange AWS tag instead (drawAwsTag) and opens just its own calls.
 const CLOUD = D.cloud || null;
 // with CloudTrail only, the 'hosts' are identities and resources
 const nHosts = n => CLOUD && CLOUD.standins ? `${n} item${n === 1 ? '' : 's'}` : `${n} host${n === 1 ? '' : 's'}`;
@@ -473,14 +473,15 @@ function renderAwsPanel() {
   p.hidden = false; p.scrollTop = 0;
   const inv = $('btn-investigate-aws'); if (inv) inv.onclick = () => { if (window.VFInvestigate) window.VFInvestigate.open('aws:account'); };
 }
-// an outside address that made flagged AWS API calls: a small red AWS tag over its dot, in place of a
-// line to the account, so the warning stays on the map without looking like traffic
+// an outside address that made flagged AWS API calls: a small AWS tag over its dot, in place of a
+// line to the account, so the cue stays on the map without looking like traffic. It is AWS orange, the
+// account node's colour, not red: a flagged call is a lead to check, not a sign of compromise
 const awsFlaggedCaller = ip => { const c = callerOf(ip); return c && c.where === 'outside' && c.flagged > 0 ? c : null; };
 function drawAwsTag(x, y, r) {
   const w = 24, h = 11, bx = x - w / 2, by = y - r - h - 6;
-  ctx.fillStyle = HOLLOW || 'rgba(20,10,14,.95)'; ctx.strokeStyle = FLAG_COL; ctx.lineWidth = 1.4;
+  ctx.fillStyle = HOLLOW || 'rgba(20,16,8,.95)'; ctx.strokeStyle = AWS_COL; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, w, h, 3) : ctx.rect(bx, by, w, h); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = FLAG_COL; ctx.font = '700 8px ui-monospace,Menlo,monospace'; ctx.textAlign = 'center'; ctx.fillText('AWS', x, by + 8.5);
+  ctx.fillStyle = AWS_COL; ctx.font = '700 8px ui-monospace,Menlo,monospace'; ctx.textAlign = 'center'; ctx.fillText('AWS', x, by + 8.5);
 }
 // one outside address's AWS calls: what it called, as whom, and its flagged calls
 function renderAwsCallerPanel(c) {
@@ -1527,7 +1528,7 @@ function tip(n, x, y) {
         (beamDir(t) === 'both' && t[1] !== 'outbound' ? ` <span style="color:${RETURN}">+ host connected out</span>` : '')).join('<br>') +
       (more > 0 ? `<br><span class="m">+${more} more host(s)</span>` : '') +
       (callerOf(e.ip) ? `<br><span style="color:${callerOf(e.ip).flagged ? FLAG_COL : AWS_COL}">Called the AWS API ${callerOf(e.ip).events}×` + (callerOf(e.ip).flagged ? `, ${callerOf(e.ip).flagged} flagged` : '') + '</span>' : '') +
-      (awsFlaggedCaller(e.ip) ? `<br><span style="color:${FLAG_COL}">Click for its AWS calls</span>` :
+      (awsFlaggedCaller(e.ip) ? `<br><span style="color:${AWS_COL}">Click for its AWS calls</span>` :
         iocIds.has('ip:' + e.ip) ? '<br><span style="color:' + C('#2ee6d6') + '">Click for indicator details</span>' : '<br><span class="m">Click to focus its top target</span>');
   } else if (n.domain) {
     const observed = n.info.observed && n.info.observed['dns event'];
