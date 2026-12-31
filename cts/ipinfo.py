@@ -9,7 +9,7 @@ Which copy is used (``current()``):
 
 * ``$CTS_IPINFO_DB``: a path to an .mmdb file, or ``off`` to use none;
 * otherwise the newer of the copy Scout ships with (``cts/vendor/ipinfo_lite.mmdb``: not in git; the
-  release workflow puts it in the image) and an updated copy in ``$CTS_HOME``
+  release workflow copies it into the image from the repository's ipinfo-lite pre-release) and an updated copy in ``$CTS_HOME``
   (``~/.cts/ipinfo_lite.mmdb``), by the date the data was built.
 
 Scout never downloads anything unless told to. An updated copy gets there in one of two ways:

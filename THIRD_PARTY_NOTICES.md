@@ -12,7 +12,7 @@ built by `scripts/build_country_shapes.py`.
 ## IPinfo Lite
 
 The country and network owner (ASN) of outside addresses come from IPinfo Lite, shipped in the
-image and offline release files as `cts/vendor/ipinfo_lite.mmdb` (downloaded by the release build, not kept
+image and offline release files as `cts/vendor/ipinfo_lite.mmdb` (copied in by the release build, not kept
 in git; once updated, a copy in `$CTS_HOME`). IP address data powered by
 [IPinfo](https://ipinfo.io). IPinfo Lite is © IPinfo and licensed under the
 [Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/)

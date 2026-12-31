@@ -83,7 +83,7 @@ To turn updates off again, empty the `IPINFO_TOKEN=` line and restart.
 
 | Copy | Path | Notes |
 | --- | --- | --- |
-| Shipped with Scout | `/opt/cts/cts/vendor/ipinfo_lite.mmdb` in the image | Downloaded by each release build; not in git (`cts/vendor/*.mmdb` is ignored) |
+| Shipped with Scout | `/opt/cts/cts/vendor/ipinfo_lite.mmdb` in the image | Copied from the `ipinfo-lite` pre-release by each release build; not in git (`cts/vendor/*.mmdb` is ignored) |
 | Updated | `$CTS_HOME/ipinfo_lite.mmdb` (default `~/.cts/`; Docker: `cts-out/.cts/` on your computer) | Written by the steps above |
 
 Scout uses whichever of the two has the newer data. `CTS_IPINFO_DB=/path/to/file.mmdb` makes it use one
@@ -92,11 +92,23 @@ networks).
 
 ## For maintainers: the copy in releases
 
-The release workflow (`.github/workflows/release.yml`) downloads IPinfo Lite into `cts/vendor/` before it
-builds the image, with the `IPINFO_TOKEN` repository secret. Add it once: on GitHub, open the repository's
-**Settings > Secrets and variables > Actions > New repository secret**, name it `IPINFO_TOKEN` and paste
-your IPinfo token. A version tag without the secret stops the release; a manual run builds without the file.
-For a local image with the data, put `ipinfo_lite.mmdb` in `cts/vendor/` before `docker compose build`.
+No IPinfo token is stored on GitHub. The current `ipinfo_lite.mmdb` is kept as a file on a pre-release
+named `ipinfo-lite` in this repository, and the release workflow (`.github/workflows/release.yml`) copies it
+into each image. Without it the image is still built, with countries from the logs only, and the workflow
+shows a warning.
+
+Once, to set it up:
+
+1. Download IPinfo Lite in MMDB format from your IPinfo account (steps 1 to 3 above).
+2. On GitHub, open the repository's **Releases** and click **Draft a new release**.
+3. Under **Choose a tag**, type `ipinfo-lite` and click **Create new tag**. Title: `IPinfo Lite data`.
+4. Drag `ipinfo_lite.mmdb` into the box for attachments.
+5. Tick **Set as a pre-release** (so it never shows as Scout's latest release), then click **Publish release**.
+
+To refresh the data later (whenever you like, not needed for every release): open that release, click
+**Edit**, delete the old `ipinfo_lite.mmdb`, attach the new one, and click **Update release**. The next Scout
+release picks it up. For a local image with the data, put `ipinfo_lite.mmdb` in `cts/vendor/` before
+`docker compose build`.
 
 ## Credit and license
 

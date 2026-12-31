@@ -7,6 +7,6 @@
   Scout's PolyForm Noncommercial license.
 - Distributed unmodified, exactly as downloaded from IPinfo (MMDB format). The date the data was built is
   in the file (`cts ipinfo` prints it).
-- At 23 MB it is too large for git (`scripts/check_repo.py` allows 5 MB). The release workflow downloads it
-  here before building the image, with the `IPINFO_TOKEN` repository secret. To build an image with it
-  locally, put the file here first. See [docs/IPINFO.md](../../docs/IPINFO.md).
+- At 23 MB it is too large for git (`scripts/check_repo.py` allows 5 MB). The maintainer keeps it on the
+  repository's `ipinfo-lite` pre-release (no token on GitHub), and the release workflow copies it here before
+  building the image. To build an image with it locally, put the file here first. See [docs/IPINFO.md](../../docs/IPINFO.md).
