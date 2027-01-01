@@ -1582,6 +1582,8 @@ function tip(n, x, y) {
 }
 addEventListener('keydown', e => {
   if (e.target.closest('#analyst-chat') || e.target.closest('#btn-ai')) return;
+  if (e.key === 'Escape' && !$('gear-menu').hidden) { showGear(false); $('gear-btn').focus(); return; }
+  if (e.target.tagName === 'SELECT') return;
   if (e.target.tagName === 'INPUT') { if (e.key === 'Escape') e.target.blur(); return; }
   if (e.key === 'Escape') { state.history.length ? focus(state.history.pop(), false) : overview(); }
   else if (e.key === '/') { e.preventDefault(); $('search').focus(); }
@@ -2319,7 +2321,36 @@ function updateAbout() {
   if (aboutKey() !== aboutShown) openAbout(); else if (!$('about').hidden) { $('about').innerHTML = aboutHtml(); placeAbout(); requestAnimationFrame(placeAbout); }
 }
 function toggleAbout() { if ($('about').hidden) openAbout(); else closeAbout(); }
-$('about-toggle').onclick = toggleAbout;
+$('about-toggle').onclick = () => { const help = gearHelp; showGear(false); help(); };
+// the gear (top right): Help (the note above) and the theme, which applies on reload and is kept for every page
+function showGear(o) {
+  const m = $('gear-menu'); m.hidden = !o; $('gear-btn').setAttribute('aria-expanded', String(o));
+  if (!o && m.classList.contains('in-view')) { m.classList.remove('in-view'); m.style.top = m.style.right = ''; $('gear-wrap').appendChild(m); }
+  if (!o) gearHelp = openAbout;
+}
+$('gear-btn').onclick = () => showGear($('gear-menu').hidden);
+document.addEventListener('click', e => { if (!$('gear-menu').hidden && !e.target.closest('#gear-wrap, #gear-menu')) showGear(false); });
+// the views' own "?" buttons open this menu as well, under the button, with Help showing that view's note
+const VIEW_HELP = ['tl-about-toggle', 'iv-about-toggle', 'sc-about-toggle', 'ap-about-toggle'];
+let gearHelp = openAbout;
+function relabelViewGears() {
+  VIEW_HELP.forEach(id => { const b = $(id); if (b) { b.title = 'Settings and help'; b.setAttribute('aria-label', 'Settings and help'); b.setAttribute('aria-haspopup', 'true'); } });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest(VIEW_HELP.map(id => '#' + id).join(','));
+  if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  const m = $('gear-menu'), open = m.hidden || gearHelp === openAbout;
+  if (!open) { showGear(false); return; }
+  const r = b.getBoundingClientRect();
+  document.body.appendChild(m);   // above the view, out of the Explorer bar's layer
+  m.classList.add('in-view'); m.style.top = (r.bottom + 6) + 'px'; m.style.right = Math.max(8, innerWidth - r.right) + 'px';
+  gearHelp = () => { if (b.getAttribute('aria-expanded') !== 'true' && b.onclick) b.onclick(); };
+  showGear(true);
+}, true);
+document.addEventListener('vf-views', relabelViewGears); addEventListener('load', relabelViewGears);
+$('theme-pick').value = themeName;
+$('theme-pick').onchange = e => { try { localStorage.setItem('cts-theme', e.target.value); } catch (_) {} location.reload(); };
 $('about').addEventListener('mouseenter', () => clearTimeout(aboutTimer));
 $('about').addEventListener('mouseleave', () => { clearTimeout(aboutTimer); aboutTimer = setTimeout(closeAbout, 3000); });
 addEventListener('resize', () => { if (!$('about').hidden) placeAbout(); });
@@ -2407,6 +2438,12 @@ const m = location.hash.match(/host=([^&]+)/);
 if (m && D.focus[decodeURIComponent(m[1])]) {
   if (state.motion) setTimeout(() => focus(decodeURIComponent(m[1])), 900); else { focus(decodeURIComponent(m[1])); snap(); }
 }
+// #timeline or #investigate (the Search page's view buttons link here with them) opens that view once every view's
+// script has run and shown its button; #2d, #3d and #scanners are read where those views start.
+addEventListener('load', () => {
+  const v = /[?&#](timeline|investigate)\b/.exec(location.search + location.hash), b = v && $('btn-' + v[1]);
+  if (b && !b.hidden) b.click();
+});
 // Search (after Scanners): the Search page for this run, through the Cyber Terrain Scout server, with the host open here
 // as its first filter. Opened from disk the page has no server to search with, so the button only says so.
 {

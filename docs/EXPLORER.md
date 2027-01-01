@@ -96,7 +96,7 @@ Click a host, or pick it from the host list (grouped by subnet, riskiest first),
 flies to it. The left side shows outside addresses that exchanged traffic with it; the right side
 shows internal peers with an estimated likelihood that a compromise could spread there. The panel
 lists every recorded IP with session counts and connection tuples. **Focus** pivots to a peer; Esc
-or **← All hosts** goes back. The **?** button explains the current view. Deep links work:
+or **← All hosts** goes back. The **gear** at the top right (in every view, and on every Scout page) holds **Help**, which explains the current view (the **?** key does too), and the **Theme**. Deep links work:
 `explorer.html#host=10.0.1.10`.
 
 **Find host, IP, CVE** (the box above the host list, or `/`) matches a host's name, IP, OS, network,

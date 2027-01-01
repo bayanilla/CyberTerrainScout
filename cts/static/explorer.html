@@ -21,7 +21,11 @@
   <button id="btn-labels" aria-pressed="true" title="Show or hide labels (L)">Labels</button>
   <button id="btn-motion" aria-pressed="true" title="Animated traffic (M)">Motion</button>
   <button id="btn-ai" type="button" aria-controls="analyst-chat" aria-expanded="false" hidden>Security Assistant</button>
-  <button id="about-toggle" type="button" aria-expanded="false" aria-controls="about" title="What am I looking at? (?)" aria-label="What am I looking at?">?</button>
+  <span id="gear-wrap"><button id="gear-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="gear-menu" title="Settings and help" aria-label="Settings and help"><!--GEAR--></button>
+  <div id="gear-menu" role="menu" hidden>
+    <button id="about-toggle" type="button" role="menuitem" aria-expanded="false" aria-controls="about" title="What am I looking at? (?)">Help: what am I looking at?</button>
+    <label class="gear-theme" for="theme-pick">Theme<select id="theme-pick"><!--THEMES--></select></label>
+  </div></span>
 </div>
 <div id="viewctl" role="group" aria-label="3D view">
   <button id="vc-left" type="button" title="Rotate left (Q)" aria-label="Rotate left"><svg class="ico" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M2.5 2.5v3h3"/></svg></button>

@@ -14,6 +14,7 @@ from .. import cases, sla
 from ..runname import RUN_ID
 from . import jobs, upload
 from .pages import NAV_CSS, error_html, nav, page
+from . import help_text
 
 CSS = NAV_CSS + """
 .vs-head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
@@ -299,7 +300,7 @@ def home(req):
             ' · <a href="/branding">Branding</a> · <a href="/team">Team and SLA targets</a>'
             ' · <a href="/ipinfo">Country and network data</a>'
             + (f' · You are {html.escape(me)}' if me else "") + '</p>')
-    req.send(200, page("Investigations", body))
+    req.send(200, page("Investigations", body, help_html=help_text.CASES))
 
 
 def new(req):
@@ -584,7 +585,7 @@ def view(req, case_id: str, error: str = ""):
             f'<textarea id="note" name="note" rows="3" maxlength="{cases.NOTE_MAX}" placeholder="What you found, decided or still need to check"></textarea>'
             '<div class="btnrow" style="justify-content:flex-end;margin-top:8px"><button type="submit" class="btn secondary">Save note</button></div></form></section>'
             '</aside></div>' + (STATUS_SCRIPT if running else ""))
-    req.send(200, page(f'{case_id} {case.get("title", "")}', body))
+    req.send(200, page(f'{case_id} {case.get("title", "")}', body, help_html=help_text.CASE))
 
 
 def status(req, case_id: str):
