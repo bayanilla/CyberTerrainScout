@@ -1,5 +1,5 @@
 /* The Search page (cts/web/search_page.py, search.js). Theme colours come from the page's CSS variables. */
-body{max-width:1440px}
+body{max-width:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .runnav{margin-bottom:14px}
 .sx-bar{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
