@@ -256,6 +256,10 @@ class SearchPageTests(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIn('aria-current="page">Search</a>', page)
         self.assertIn("index=flows &lt;script&gt;", page)       # the query is escaped into the box
+        # the Explorer's view buttons, in its order, each opening the Explorer at that view, and the Results link
+        views = [page.index(f'explorer.html#{v}"') for v in ("2d", "3d", "timeline", "investigate", "scanners")]
+        self.assertEqual(views, sorted(views))
+        self.assertIn('<a href="/runs/run_a/">Results</a>', page)
         _, _, results = self.get("")
         self.assertIn('href="/runs/run_a/search"', results)
 

@@ -36,6 +36,29 @@ def run_nav(run_id: str, active: str, data_dir: str, has_explorer: bool = True) 
             + "</nav>")
 
 
+# The Explorer's view buttons (cts/static/explorer.html #viewseg), in its order: from here each opens the
+# Explorer at that view (explorer.js and scanners.js read the #2d, #3d, #timeline, #investigate, #scanners hash).
+EXPLORER_VIEWS = (("2d", "Flat"), ("3d", "3D"), ("timeline", "Timeline"), ("investigate", "Investigate"),
+                  ("scanners", "Scanners"))
+
+
+def search_header(run_id: str, data_dir: str, has_explorer: bool, report_name: str = "") -> str:
+    """The Search page's top bar in the Explorer's layout: the page name and report on the left with links to
+    the run's other pages under them, and the Explorer's view buttons on the right with Search as the current one."""
+    case = cases.case_of_run(data_dir, run_id)
+    links = [f'<a href="/runs/{run_id}/">Results</a>']
+    if case:
+        links.append(f'<a href="/cases/{case["id"]}/">Investigation {html.escape(case["id"])}</a>')
+    views = ("".join(f'<a href="/runs/{run_id}/explorer.html#{k}">{t}</a>' for k, t in EXPLORER_VIEWS)
+             if has_explorer else "")
+    name = f'<span class="sx-report">{html.escape(report_name)}</span>' if report_name else ""
+    return ('<header class="sx-hud">'
+            f'<div><div class="sx-brand"><span class="sx-view">Search</span>{name}</div>'
+            f'<nav class="sx-pages" aria-label="This analysis">{" · ".join(links)}</nav></div>'
+            f'<nav class="sx-seg" aria-label="View">{views}'
+            f'<a href="/runs/{run_id}/search" aria-current="page">Search</a></nav></header>')
+
+
 def finder(run_dir: str, marker):
     """find(relpath) for the run: its own file, or a reopened report's original one."""
     def find(rel: str) -> str | None:
@@ -78,18 +101,20 @@ def dispatch(req, run_id: str, run_dir: str, rest: str):
     req.send_json(200, res, {"Cache-Control": "no-store"})
 
 
-def _hosts(run_dir: str, find) -> dict[str, str]:
-    """ip -> host name from the run's results, to label addresses in the results."""
+def _results(find) -> tuple[dict[str, str], str]:
+    """From the run's results: ip -> host name, to label addresses in the results, and the report's name."""
     path = find("results.json")
     try:
         if not path or os.path.getsize(path) > saved.MAX_SAVED_FILE:
-            return {}
+            return {}, ""
         with open(path, encoding="utf-8") as fh:
             res = json.load(fh)
-        return {h["host"]: (h.get("hostname") or "").split(".")[0] for h in res.get("hosts", [])
-                if isinstance(h, dict) and isinstance(h.get("host"), str)}
-    except (OSError, ValueError, KeyError, TypeError):
-        return {}
+        hosts = {h["host"]: (h.get("hostname") or "").split(".")[0] for h in res.get("hosts", [])
+                 if isinstance(h, dict) and isinstance(h.get("host"), str)}
+        name = (res.get("report") or {}).get("name") or ""
+        return hosts, name if isinstance(name, str) else ""
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}, ""
 
 
 SEARCH_HTML = """{nav}
@@ -143,9 +168,10 @@ def _page(req, run_id: str, run_dir: str, marker):
     pin = ({"case": case["id"], "csrf": req.app.csrf}
            if case and case.get("status") != "closed" else None)
     has_explorer = os.path.isfile(os.path.join(run_dir, "explorer.html")) or bool(marker and marker.get("explorer"))
-    cfg = {"run": run_id, "hosts": _hosts(run_dir, find), "pin": pin, "explorer": has_explorer,
+    hosts, report_name = _results(find)
+    cfg = {"run": run_id, "hosts": hosts, "pin": pin, "explorer": has_explorer,
            "from": req.query.get("from", [""])[0][:32], "to": req.query.get("to", [""])[0][:32]}
-    body = (SEARCH_HTML.format(nav=run_nav(run_id, "search", req.app.data_dir, has_explorer), q=html.escape(q))
+    body = (SEARCH_HTML.format(nav=search_header(run_id, req.app.data_dir, has_explorer, report_name), q=html.escape(q))
             + page_config(cfg) + f"<script>{asset('search.js')}</script>")
     head = f"<style>{NAV_CSS}{asset('search.css')}</style>"
     req.send(200, page("Search", body, head))

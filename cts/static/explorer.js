@@ -2407,6 +2407,12 @@ const m = location.hash.match(/host=([^&]+)/);
 if (m && D.focus[decodeURIComponent(m[1])]) {
   if (state.motion) setTimeout(() => focus(decodeURIComponent(m[1])), 900); else { focus(decodeURIComponent(m[1])); snap(); }
 }
+// #timeline or #investigate (the Search page's view buttons link here with them) opens that view once every view's
+// script has run and shown its button; #2d, #3d and #scanners are read where those views start.
+addEventListener('load', () => {
+  const v = /[?&#](timeline|investigate)\b/.exec(location.search + location.hash), b = v && $('btn-' + v[1]);
+  if (b && !b.hidden) b.click();
+});
 // Search (after Scanners): the Search page for this run, through the Cyber Terrain Scout server, with the host open here
 // as its first filter. Opened from disk the page has no server to search with, so the button only says so.
 {

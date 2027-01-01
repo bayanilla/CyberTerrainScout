@@ -3,7 +3,9 @@
 Every analysis has a **Search** page: a search box over the logs the run saved, with a pipe syntax
 modelled on Splunk's search language where the two overlap. Open it from the row of links at the top
 of a run's Results page (Results · Explorer · Search · Investigation), or from the **Search** button
-after Scanners in the Explorer, which starts the search with the host you have open.
+after Scanners in the Explorer, which starts the search with the host you have open. The Search page's top bar matches the Explorer's:
+the Explorer's view buttons (Flat, 3D, Timeline, Investigate, Scanners) each open the Explorer at that view, with
+Search as the current one, and links under the page name go back to the Results page and the investigation.
 
 ```
 index=flows src_ip=10.* dst_ip!=10.* | stats sum(bytes_out) as bytes_out count by src_ip dst_ip | sort -bytes_out | head 5
