@@ -45,7 +45,7 @@ body{max-width:none}
 .sx-btn[aria-disabled=true],.sx-actions button:disabled{opacity:.5;pointer-events:none}
 .sx-error{margin:12px;padding:10px 12px;border:1px solid #c0392b;border-radius:var(--radius);color:var(--fg)}
 .sx-note{margin:10px 12px 0}
-.sx-body{overflow-x:auto}
+.sx-body{overflow:auto;max-height:calc(100vh - 120px)}
 .sx-empty{padding:24px 14px}
 .sx-table{display:table;width:100%;margin:0;border-collapse:separate;border-spacing:0;font-size:13px}
 .sx-table th{position:sticky;top:0;background:var(--head);color:var(--muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase;border:0;border-bottom:1px solid var(--line);padding:8px 12px;white-space:nowrap}

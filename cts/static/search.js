@@ -266,6 +266,7 @@
   }
   document.addEventListener('click', e => { if (!e.target.closest('#sx-menu, .sx-val')) hideMenu(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sx-menu').hidden) hideMenu(); });
+  $('sx-body').addEventListener('scroll', () => { if (!$('sx-menu').hidden) hideMenu(); }, { passive: true });
 
   // -- wiring ----------------------------------------------------------------------------------
   $('sx-form').addEventListener('submit', e => { e.preventDefault(); run(); });
