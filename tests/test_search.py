@@ -260,6 +260,8 @@ class SearchPageTests(unittest.TestCase):
         views = [page.index(f'explorer.html#{v}"') for v in ("2d", "3d", "timeline", "investigate", "scanners")]
         self.assertEqual(views, sorted(views))
         self.assertIn('<a href="/runs/run_a/">Results</a>', page)
+        self.assertNotIn('id="theme-choice"', page)              # no theme bar, like the Explorer
+        self.assertIn("cts-theme", page)                          # but the chosen theme still applies
         _, _, results = self.get("")
         self.assertIn('href="/runs/run_a/search"', results)
 

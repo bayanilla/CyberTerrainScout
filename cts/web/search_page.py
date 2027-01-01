@@ -14,6 +14,7 @@ import os
 import time
 
 from .. import cases, saved
+from ..branding import brand_html
 from ..search import SearchError, Searcher
 from .pages import NAV_CSS, asset, page, page_config
 
@@ -43,7 +44,8 @@ EXPLORER_VIEWS = (("2d", "Flat"), ("3d", "3D"), ("timeline", "Timeline"), ("inve
 
 
 def search_header(run_id: str, data_dir: str, has_explorer: bool, report_name: str = "") -> str:
-    """The Search page's top bar in the Explorer's layout: the page name and report on the left with links to
+    """The Search page's top bar in the Explorer's layout, in place of the reports' theme bar: the product, page and
+    report names on the left with links to
     the run's other pages under them, and the Explorer's view buttons on the right with Search as the current one."""
     case = cases.case_of_run(data_dir, run_id)
     links = [f'<a href="/runs/{run_id}/">Results</a>']
@@ -53,7 +55,7 @@ def search_header(run_id: str, data_dir: str, has_explorer: bool, report_name: s
              if has_explorer else "")
     name = f'<span class="sx-report">{html.escape(report_name)}</span>' if report_name else ""
     return ('<header class="sx-hud">'
-            f'<div><div class="sx-brand"><span class="sx-view">Search</span>{name}</div>'
+            f'<div><div class="sx-brand"><b>{brand_html()}</b><span class="sx-view">Search</span>{name}</div>'
             f'<nav class="sx-pages" aria-label="This analysis">{" · ".join(links)}</nav></div>'
             f'<nav class="sx-seg" aria-label="View">{views}'
             f'<a href="/runs/{run_id}/search" aria-current="page">Search</a></nav></header>')
@@ -174,4 +176,4 @@ def _page(req, run_id: str, run_dir: str, marker):
     body = (SEARCH_HTML.format(nav=search_header(run_id, req.app.data_dir, has_explorer, report_name), q=html.escape(q))
             + page_config(cfg) + f"<script>{asset('search.js')}</script>")
     head = f"<style>{NAV_CSS}{asset('search.css')}</style>"
-    req.send(200, page("Search", body, head))
+    req.send(200, page("Search", body, head, theme_bar=False))    # like the Explorer: no theme bar on top

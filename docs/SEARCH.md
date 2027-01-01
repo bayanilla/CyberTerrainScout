@@ -3,7 +3,7 @@
 Every analysis has a **Search** page: a search box over the logs the run saved, with a pipe syntax
 modelled on Splunk's search language where the two overlap. Open it from the row of links at the top
 of a run's Results page (Results · Explorer · Search · Investigation), or from the **Search** button
-after Scanners in the Explorer, which starts the search with the host you have open. The Search page's top bar matches the Explorer's:
+after Scanners in the Explorer, which starts the search with the host you have open. The Search page's top bar matches the Explorer's (no theme bar; it keeps the theme chosen on the other pages):
 the Explorer's view buttons (Flat, 3D, Timeline, Investigate, Scanners) each open the Explorer at that view, with
 Search as the current one, and links under the page name go back to the Results page and the investigation.
 
