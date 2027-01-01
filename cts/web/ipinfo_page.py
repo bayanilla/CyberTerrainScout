@@ -10,6 +10,7 @@ import traceback
 
 from .. import ipinfo, multipart
 from .pages import FORM_PAGE_CSS, error_html, page
+from . import help_text
 
 MAX_IPINFO_UPLOAD = 300 * 1024 * 1024        # IPinfo Lite's MMDB is about 30 MB
 
@@ -96,7 +97,7 @@ def view(req, error: str = "", code: int = 200, note: str = ""):
                               note=f'<p class="ok">{html.escape(note)}</p>' if note else "",
                               which=_which(copy), date=date, updates=updates,
                               token_part=(TOKEN_ON if token else TOKEN_OFF).format(csrf=req.app.csrf))
-    req.send(code, page("Country and network data", body), headers={"Cache-Control": "no-store"})
+    req.send(code, page("Country and network data", body, help_html=help_text.IPINFO), headers={"Cache-Control": "no-store"})
 
 
 def save(req):

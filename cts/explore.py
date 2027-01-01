@@ -1128,9 +1128,10 @@ def write_html(fh, data: dict, ioc_drawer: list | None = None) -> None:
     from . import ioc_archive
     from html import escape
     from .branding import EXPLORER_NAME, icon_data_uri, load as load_branding
-    from .report import FILE_CSP, HTML_OPEN
+    from .report import FILE_CSP, GEAR_SVG, HTML_OPEN, THEMES
     from .theme_backgrounds import explorer_background_css
     brand = load_branding()
+    theme_options = "".join(f'<option value="{v}">{escape(t)}</option>' for v, t in THEMES)
     logo = brand.logo_data_uri()
     brand_markup = ((f'<img class="brand-logo{brand.logo_class}" src="{logo}" alt="" aria-hidden="true">' if logo else "")
                     + (f'{escape(brand.prefix)} ' if brand.prefix else "") + "<b>CYBER TERRAIN SCOUT</b>")
@@ -1141,7 +1142,8 @@ def write_html(fh, data: dict, ioc_drawer: list | None = None) -> None:
     fh.write(HTML_OPEN + "<head><meta charset=\"utf-8\">" + FILE_CSP +
              "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
              f"<title>{escape(name) + ' · ' if name else ''}{EXPLORER_NAME} · {escape(brand.name)}</title><meta name=\"application-name\" content=\"{escape(brand.name)}\"><link rel=\"icon\" href=\"{icon_data_uri()}\"><style>" + _read("analyst_chat.css") + _read("explorer.css") + _read("attackpaths.css") + _read("timeline3d.css") + _read("timeline2d.css") + _read("investigate.css") + _read("scanners.css") + explorer_background_css() + ioc_archive.CSS + "</style></head><body>"
-             + _read("explorer.html").replace("<!--BRAND-->", brand_markup, 1).replace("<!--REPORT-->", report_markup, 1))
+             + _read("explorer.html").replace("<!--BRAND-->", brand_markup, 1).replace("<!--REPORT-->", report_markup, 1)
+             .replace("<!--GEAR-->", GEAR_SVG, 1).replace("<!--THEMES-->", theme_options, 1))
     core, pieces = _split(data)
     fh.write(DATA_TAG)
     write_data(fh, core)

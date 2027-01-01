@@ -38,14 +38,15 @@ def asset(name: str) -> str:
         return fh.read()
 
 
-def page(title: str, body: str, head: str = "", theme_bar: bool = True) -> str:
+def page(title: str, body: str, head: str = "", theme_bar: bool = True, help_html: str = "") -> str:
     """A complete page in the report look: theme, branding icon and the light/dark switch. ``theme_bar`` False
-    leaves out the top bar with the theme choice (the page still follows the theme chosen on the others)."""
+    leaves out the top bar with the gear menu (the page then draws its own, and still follows the theme chosen on the
+    others). ``help_html`` is the short note the gear's Help shows about this page."""
     return (f"{HTML_OPEN}<head><meta charset=\"utf-8\">"
             f"<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
             f"<title>{html.escape(title)} · {html.escape(product_name())}</title><link rel=\"icon\" href=\"{icon_data_uri()}\">"
             f"{THEME_INIT}<style>{CSS}</style>{head}</head>"
-            f"<body>{theme_control() if theme_bar else ''}{body}</body></html>")
+            f"<body>{theme_control(help_html) if theme_bar else ''}{body}</body></html>")
 
 
 def error_html(message: str) -> str:

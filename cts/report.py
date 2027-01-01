@@ -592,15 +592,51 @@ vfSetTheme(savedTheme);
     "__CALM__", json.dumps(list(CALM_THEMES))).replace("__DEFAULT__", json.dumps(DEFAULT_THEME))
 
 
-def theme_control() -> str:
+GEAR_SVG = ('<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" '
+            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/>'
+            '<path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 '
+            '1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 '
+            '.3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 '
+            '2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 '
+            '1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 '
+            '0 0 0-1.5 1z"/></svg>')
+# The project's guides (online; the pages themselves work offline), linked from every page's Help note
+HELP_URL = "https://github.com/bayanilla/CyberTerrainScout#documentation"
+
+
+def gear_menu(help_html: str = "") -> str:
+    """The gear at the top right of every page: a menu with Help and the theme. Help shows a short note about the
+    page at the bottom of the window (``help_html``, trusted markup), with a link to the guides. The theme applies
+    at once and is kept for every page in this browser (cts-theme)."""
     options = "".join(f'<option value="{value}">{label}</option>' for value, label in THEMES)
-    return (f'<div class="theme-bar"><span class="theme-brand">{brand_html()}</span>'
-            f'<label for="theme-choice">Theme</label><select id="theme-choice" aria-label="Theme">{options}</select></div>'
-            '<script>(function(){const s=document.getElementById("theme-choice");'
-            'const root=document.documentElement;'
+    note = (help_html or "<p>Cyber Terrain Scout brings your network logs and scan results together so you can see "
+            "which vulnerable services were reached and what to look at next.</p>")
+    return ('<span class="gear-wrap"><button type="button" class="gear-btn" id="gear-btn" aria-haspopup="true" '
+            'aria-expanded="false" aria-controls="gear-menu" title="Settings and help" aria-label="Settings and help">'
+            f'{GEAR_SVG}</button><div class="gear-menu" id="gear-menu" role="menu" hidden>'
+            '<button type="button" class="gear-item" id="gear-help" role="menuitem" aria-controls="page-help" '
+            'aria-expanded="false">Help: what am I looking at?</button>'
+            '<label class="gear-theme" for="theme-choice">Theme'
+            f'<select id="theme-choice">{options}</select></label></div></span>'
+            f'<div class="page-help" id="page-help" role="note" hidden>{note}<p class="page-help-foot">'
+            f'<a href="{HELP_URL}" target="_blank" rel="noopener noreferrer">Guides (online)</a>'
+            '<button type="button" class="page-help-close" id="page-help-close">Close</button></p></div>'
+            '<script>(function(){const $=i=>document.getElementById(i),b=$("gear-btn"),m=$("gear-menu"),h=$("gear-help"),'
+            'n=$("page-help"),s=$("theme-choice"),root=document.documentElement;'
+            'const show=o=>{m.hidden=!o;b.setAttribute("aria-expanded",String(o))};'
+            'const note=o=>{n.hidden=!o;h.setAttribute("aria-expanded",String(o))};'
+            'b.addEventListener("click",()=>show(m.hidden));'
+            'h.addEventListener("click",()=>{note(n.hidden);show(false)});$("page-help-close").addEventListener("click",()=>note(false));'
+            'document.addEventListener("click",e=>{if(!m.hidden&&!e.target.closest(".gear-wrap"))show(false)});'
+            'document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!m.hidden){show(false);b.focus()}else if(!n.hidden)note(false)});'
             's.value=[...s.options].some(o=>o.value===root.dataset.theme)?root.dataset.theme:"' + DEFAULT_THEME + '";'
             's.addEventListener("change",()=>{vfSetTheme(s.value);'
             'try{localStorage.setItem("cts-theme",s.value)}catch(_){}})})();</script>')
+
+
+def theme_control(help_html: str = "") -> str:
+    """The bar at the top of the report-look pages: the product on the left, the gear menu on the right."""
+    return f'<div class="theme-bar"><span class="theme-brand">{brand_html()}</span>{gear_menu(help_html)}</div>'
 
 
 CSS = """
@@ -618,6 +654,19 @@ body{background:var(--body-tint);color:var(--fg);font:15px/1.55 system-ui,-apple
 h1{font-size:1.65rem;margin-top:.8rem}h2{margin-top:2rem;border-bottom:1px solid var(--line);padding-bottom:.3rem}
 h3{margin-top:1.8rem;color:var(--accent)}h4{margin-bottom:.3rem}
 a{color:var(--accent)}a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.gear-wrap{position:relative;display:inline-flex}
+.gear-wrap .gear-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:32px;padding:0;margin:0;background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:var(--radius)}
+.gear-wrap .gear-btn:hover,.gear-wrap .gear-btn[aria-expanded=true]{background:var(--head);filter:none}
+.gear-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:220px;padding:6px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 8px 24px #0006;text-align:left}
+.gear-menu[hidden]{display:none}
+.gear-menu .gear-item{display:block;width:100%;box-sizing:border-box;padding:8px 10px;margin:0;background:none;border:0;border-radius:var(--radius);color:var(--fg);font:14px system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left;text-decoration:none;cursor:pointer}
+.gear-menu .gear-item:hover{background:var(--head);filter:none;text-decoration:none}
+.gear-menu .gear-theme{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 4px;margin:4px 0 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.gear-menu .gear-theme select{max-width:150px;padding:.25rem .4rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg);color:var(--fg);font:inherit}
+.page-help{position:fixed;left:0;right:0;bottom:24px;margin:0 auto;z-index:55;width:min(640px,calc(100vw - 32px));box-sizing:border-box;padding:12px 16px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 8px 24px #0006;font-size:14px;line-height:1.5}
+.page-help[hidden]{display:none}.page-help p{margin:0 0 .5em}
+.page-help-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:.6em 0 0!important;font-size:13px}
+.page-help .page-help-close{padding:4px 10px;margin:0;font:13px system-ui,sans-serif;background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:var(--radius)}
 .theme-bar{display:flex;align-items:center;gap:.65rem;padding:.55rem .8rem;margin:-24px -22px 24px;background:var(--bar);border-bottom:1px solid var(--line);color:var(--fg)}
 .theme-brand{display:inline-flex;align-items:center;gap:.45rem;font-weight:800;letter-spacing:.02em;margin-right:auto;min-width:0}.brand-logo{height:36px;width:auto;max-width:180px;object-fit:contain;flex:none}.brand-logo.logo-small{height:24px;max-width:96px}.theme-bar label{font-size:.82rem;margin:0}.theme-bar select{max-width:180px;padding:.25rem .4rem;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);color:var(--fg);font:inherit}
 form,.msg{background:var(--panel)}button{background:var(--accent);color:var(--accent-text);border:1px solid var(--accent);border-radius:var(--radius);cursor:pointer}button:hover{filter:brightness(1.08)}
@@ -739,6 +788,12 @@ def md_body(md: str, inserts: dict | None = None) -> str:
     return "\n".join(o for o in out if o)
 
 
+REPORT_HELP = ("<p>A <b>report</b> written by the analysis. It works offline and can be shared as a file. "
+               "Priorities run from P1 (look first) to P4; each finding shows the evidence behind it.</p>"
+               "<p>Traffic reaching a vulnerable service is a lead to check, not proof of exploitation, and missing "
+               "data is not reassurance.</p>")
+
+
 def md_to_html(md: str, title: str, inserts: dict | None = None,
                ioc_matches: list[dict] | None = None,
                article_briefs: dict | None = None) -> str:
@@ -756,7 +811,7 @@ def md_to_html(md: str, title: str, inserts: dict | None = None,
             f"<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
             f"<title>{html.escape(title)} · {html.escape(product_name())}</title><link rel=\"icon\" href=\"{icon_data_uri()}\">{THEME_INIT}<style>{CSS}{visual.VISUAL_CSS}"
             f"{ioc_archive.CSS if ioc_matches else ''}</style></head><body>"
-            + theme_control()
+            + theme_control(REPORT_HELP)
             + body + script + ioc_archive.drawer_html(ioc_matches or [], article_briefs) + "</body></html>\n")
 
 

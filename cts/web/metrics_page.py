@@ -9,6 +9,7 @@ from datetime import datetime
 from .. import cases, metrics
 from .cases_page import CSS as CASES_CSS
 from .pages import nav, page
+from . import help_text
 
 CSS = CASES_CSS + """
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin:14px 0}
@@ -162,4 +163,4 @@ def view(req):
             'take and how they end.</p></div><div class="btnrow">'
             f'<a class="btn secondary" href="/metrics.json{html.escape(query)}">JSON</a></div></div>'
             f'{content}')
-    req.send(200, page("Metrics", body))
+    req.send(200, page("Metrics", body, help_html=help_text.METRICS))

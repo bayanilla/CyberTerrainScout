@@ -20,6 +20,7 @@ from ..pipeline import input_files, run
 from ..report import CSS, HTML_OPEN, THEME_INIT, theme_control
 from . import folders, jobs
 from .pages import asset, busy_overlay, error_html, nav, page_config, picker
+from . import help_text
 
 CASE_HINT = "The case opens in a moment and the analysis carries on there; you can leave the page."
 ANALYZE_HINT = "Large folders can take several minutes. Keep this tab open; the report opens here when it's ready."
@@ -178,7 +179,7 @@ def page(req, error: str = "", upload_open: bool = False, case: dict | None = No
         folder_button, upload_button = "Analyze with this folder", "Analyze with these uploads"
     options = OPTIONS.format(skip_copies=" checked" if not req.app.base_cfg.normalized_copies else "")
     req.send(status, FORM.format(
-        css=CSS, forms_css=asset("forms.css"), html_open=HTML_OPEN, theme_init=THEME_INIT, theme_ui=theme_control(),
+        css=CSS, forms_css=asset("forms.css"), html_open=HTML_OPEN, theme_init=THEME_INIT, theme_ui=theme_control(help_text.ANALYZE),
         nav=nav("new" if case is not None and not case.get("id") else "analyze" if case is None else ""),
         intro=intro, evidence_heading=EVIDENCE if case is not None else "",
         options_before=options if case is None else "", options_after=options if case is not None else "", details=details, case_field=case_field,

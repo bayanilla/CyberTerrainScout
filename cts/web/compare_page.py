@@ -14,6 +14,7 @@ from .. import compare, multipart, resources, runname
 from ..errors import UserError
 from .pages import asset, busy_overlay, error_html, page, page_config
 from .runs import SAVED_SANDBOX
+from . import help_text
 
 FOLDER = "comparisons"                          # inside the data folder; never a run id (no out/)
 COMPARISON_ID = r"\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d(?:-\d{1,3})?"
@@ -124,7 +125,7 @@ def view(req, error: str = "", selected: set[str] | None = None, labels: dict[st
     head = f"<style>{asset('forms.css')}{asset('compare.css')}</style>"
     scripts = (busy_overlay() + page_config({"csrf": app.csrf})
                + f"<script>{asset('busy.js')}</script><script>{asset('compare_pick.js')}</script>")
-    req.send(code, page("Compare reports", body + scripts, head))
+    req.send(code, page("Compare reports", body + scripts, head, help_html=help_text.COMPARE))
 
 
 def run(req):

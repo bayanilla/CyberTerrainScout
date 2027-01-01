@@ -8,6 +8,7 @@ from urllib.parse import quote, urlencode
 from .. import observables as obs
 from .cases_page import CSS, _pill, card
 from .pages import error_html, nav, page
+from . import help_text
 
 SORTS = {"cases": "Most cases", "last": "Last seen"}
 SHOWN = 500            # rows on the page; /observables.json has them all
@@ -139,7 +140,7 @@ def view(req, error: str = ""):
             f'{error_html(error)}<div class="tiles">{tiles}</div>{filters if every else ""}{table}'
             f'<div style="margin-top:18px">{_watchlist_card(app, back)}</div>'
             '<p class="hint"><a href="/observables.json">observables.json</a> for scripts.</p>')
-    req.send(200, page("Observables", body))
+    req.send(200, page("Observables", body, help_html=help_text.OBSERVABLES))
 
 
 def json_view(req):

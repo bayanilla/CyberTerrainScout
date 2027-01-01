@@ -17,6 +17,7 @@ from ..report import md_body, save_article_briefs
 from . import explorer_pin, search_page
 from .mappings_page import card as mapping_card
 from .pages import NAV_CSS, asset, page
+from . import help_text
 
 # Second CSP for pages of a reopened report (both policies apply). No allow-same-origin: scripts run,
 # but in an opaque origin, so they can't call this server's API or read its other pages.
@@ -328,7 +329,7 @@ def index(req, run_id: str, run_dir: str):
             + "<a href=\"/\">Investigations</a> · <a href=\"/analyze\">New analysis</a> · "
             "<a href=\"/compare\">Compare with other reports</a></p>"
             f"{chat_script}{ARTICLE_PROGRESS_SCRIPT}")
-    req.send(200, page(f"{name} · Results" if name else "Results", body, f"<style>{NAV_CSS}</style>"))
+    req.send(200, page(f"{name} · Results" if name else "Results", body, f"<style>{NAV_CSS}</style>", help_html=help_text.RESULTS))
 
 
 def _article_briefs(result: dict, cfg, csrf: str, here: str) -> str:
